@@ -1,0 +1,14 @@
+# Install as /etc/fail2ban/jail.local
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+# Set the ban action explicitly so it does not depend on the distro default
+# (iptables or nftables). UFW and Docker use iptables too.
+banaction          = iptables-multiport
+banaction_allports = iptables-allports
+
+[sshd]
+enabled = true
+port    = 22,2222
+backend = systemd
