@@ -1,0 +1,7 @@
+// Install as /etc/apt/apt.conf.d/52unattended-upgrades-local
+// Sorts after 50unattended-upgrades, so these values override its defaults.
+// The reboot time uses the server time zone (Europe/Kyiv, runbook step 12).
+// Origins stay at the Ubuntu defaults. Docker Engine is updated by hand,
+// because a daemon restart restarts every container.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
