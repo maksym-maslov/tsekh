@@ -1,0 +1,13 @@
+{
+  "app": {
+    "name": "Tsekh Smaku",
+    "tagline": "Production back office",
+    "skeleton": "The app skeleton is ready. Features arrive from day 6."
+  },
+  "health": {
+    "title": "API status",
+    "checking": "Checking…",
+    "ok": "API is up",
+    "down": "API is unavailable"
+  }
+}

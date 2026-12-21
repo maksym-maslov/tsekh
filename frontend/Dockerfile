@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+
+# ---- deps: install locked packages with pnpm ----
+FROM node:22-slim AS deps
+ENV PNPM_HOME=/pnpm PATH="/pnpm:$PATH"
+RUN npm install -g pnpm@10.34.10
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
+
+# ---- dev: Vite dev server, source mounted by Compose ----
+FROM deps AS dev
+RUN chown -R node:node /app
+USER node
+EXPOSE 5173
+CMD ["pnpm", "dev"]
+
+# ---- build: static bundle; served by the Nginx image from day 3 ----
+FROM deps AS build
+COPY . .
+RUN pnpm build
