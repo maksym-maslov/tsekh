@@ -2,14 +2,8 @@ name: Frontend checks
 
 on:
   pull_request:
-    paths:
-      - "frontend/**"
-      - ".github/workflows/pr-frontend.yml"
   push:
     branches: [main]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/pr-frontend.yml"
 
 permissions:
   contents: read

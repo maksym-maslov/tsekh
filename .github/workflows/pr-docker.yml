@@ -2,18 +2,8 @@ name: Docker build
 
 on:
   pull_request:
-    paths:
-      - "backend/**"
-      - "frontend/**"
-      - "deploy/**"
-      - ".github/workflows/pr-docker.yml"
   push:
     branches: [main]
-    paths:
-      - "backend/**"
-      - "frontend/**"
-      - "deploy/**"
-      - ".github/workflows/pr-docker.yml"
 
 permissions:
   contents: read
