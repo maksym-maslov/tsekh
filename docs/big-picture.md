@@ -139,7 +139,7 @@ Start with 4 GB of RAM for v0.1, and plan for 8 GB from v0.2, when Prometheus, G
 
 Recommendation: Hetzner if a CX plan is in stock when you order, otherwise OVHcloud. Both keep the server under about €10 a month.
 
-Domain name examples, not yet checked for availability or price: `tsekh.dev`, `tsekh.app`, `tsekh-demo.com`. Subdomains: `app.` (back office), `shop.` (storefront), `api.`, `grafana.`. A `.dev` or `.app` domain also forces HTTPS in browsers, which suits the project.
+Domain: `tsekh.app` was chosen on 21 Dec 2026 (`tsekh.dev` is taken). Subdomains: `app.` (back office), `shop.` (storefront), `api.`, `grafana.`. A `.dev` or `.app` domain also forces HTTPS in browsers, which suits the project.
 
 ### Publishing the repository
 

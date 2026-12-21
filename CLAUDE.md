@@ -19,11 +19,11 @@ Current target is **v0.1**: clients, catalog, orders with lifecycle and FEFO sto
 | Database | PostgreSQL 17 |
 | Front end | React, TypeScript, Vite, TanStack Query, react-i18next, Mantine; typed API client generated from the OpenAPI schema |
 | Runtime | Docker Compose (`tsekh-prod`): nginx, api (Gunicorn), worker, scheduler, postgres, redis, certbot, backup |
-| Server | Ubuntu 24.04 LTS on Hetzner CX23 (OVHcloud VPS-1 fallback) |
+| Server | Ubuntu 24.04 LTS on Hetzner CPX22 (2 vCPU, 4 GB, Helsinki, server name `tsekh-prod`; the cheaper CX23 was unavailable). Domain: `tsekh.app` (`tsekh.dev` was taken). SSH listens on 22 and 2222 because home networks may block 22. |
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
 | Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain (still a [Guess]) |
 
-Versions (Day 1): Python 3.13 with deps locked in `backend/uv.lock`; Node 22, pnpm 10, React 19, TypeScript 6.0 (not 7: typescript-eslint does not support it yet), Vite 8, Mantine 9, locked in `frontend/pnpm-lock.yaml`. Images `postgres:17`, `redis:7`.
+Version pins for React, TypeScript, Vite, Mantine, Node, Redis client libraries and Python packages: **TBD** (Redis image is `redis:7`).
 
 ## Repository layout
 
@@ -36,7 +36,7 @@ docs/adr/    one short ADR per key decision (8 in v0.1)
 docs/runbook/  server setup, deploy, backup and restore steps
 ```
 
-Paths: settings in `backend/config/settings/{base,local,prod}.py` (env-driven via django-environ), apps in `backend/apps/<name>/`, backend tests in `backend/tests/`. Translations in `frontend/src/i18n/uk.json` (plus `en.json`); generated API client goes in `frontend/src/api/generated/` (ignored by ESLint). Local Compose is `compose.yaml` at the repo root; production files live in `deploy/`.
+Exact paths inside `backend/` and `frontend/` (settings module, location of `uk.json`, generated client folder): **TBD**.
 
 ## Rules that must not be broken
 
@@ -48,7 +48,7 @@ Paths: settings in `backend/config/settings/{base,local,prod}.py` (env-driven vi
 6. **State machines in code.** Order transitions live in a hand-written table in `orders/states.py`, each tied to one service. Status changes are `OrderStatusChange` rows. Business actions are verb endpoints (`POST /orders/{id}/confirm/`), never a PATCH of `status`.
 7. **Ukrainian first, i18n everywhere.** Django i18n and react-i18next with Ukrainian as default; no hard-coded UI strings (an ESLint rule enforces it). `uk-UA` dates and numbers. Translatable data uses uk/en columns via modeltranslation. Code, comments, README and ADRs are in English.
 8. **Public repo: no secrets, ever.** Never commit `.env` files, API keys, SSH keys, passwords, dumps, backups or Terraform state. Commit only `.env.example` and sops-encrypted secrets. gitleaks runs in pre-commit and CI. All data is fictional.
-9. **Small budget.** One VPS, about €8 to €12 a month in total, free tiers elsewhere. Do not add paid services or extra containers without asking. 4 GB RAM: Gunicorn 3 workers, 1 Celery worker with concurrency 2. (Later: LLM calls run on a schedule with hard budgets, never on visitor clicks; CI evals replay recorded responses.)
+9. **Small budget.** One VPS, about €19 to €22 a month in total (CPX22 at about €17; the original €8 to €12 target needed the unavailable CX23), free tiers elsewhere. Do not add paid services or extra containers without asking. 4 GB RAM: Gunicorn 3 workers, 1 Celery worker with concurrency 2. (Later: LLM calls run on a schedule with hard budgets, never on visitor clicks; CI evals replay recorded responses.)
 
 ## Coding conventions
 
@@ -62,20 +62,20 @@ Paths: settings in `backend/config/settings/{base,local,prod}.py` (env-driven vi
 
 ## Commands
 
-Python deps are managed with **uv** (run from `backend/`), Node deps with **pnpm** (run from `frontend/`). A `Makefile` at the root wraps the common commands (`make help`).
+Only these are named in the plans. Everything else is **TBD**.
 
 | Task | Command |
 |---|---|
 | Run locally | `docker compose up` (serves both apps) |
 | Seed demo data | `python manage.py seed_demo --reset --seed 42` (must finish in under 2 minutes) |
-| Python lint and types | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .` (config in `backend/pyproject.toml`; mypy strict with django-stubs) |
-| Python tests | `make test` (pytest in the api container, real Postgres; Hypothesis for ledger properties) |
-| Migration check | `python manage.py makemigrations --check` (`make migrations-check`) |
-| Front-end lint and types | `pnpm lint` (ESLint, includes `i18next/no-literal-string`) and `pnpm typecheck` (`tsc -b`) |
+| Python lint and types | `ruff` and `mypy` (exact invocation and config: TBD) |
+| Python tests | `pytest` against a real Postgres (Hypothesis for ledger properties) |
+| Migration check | `python manage.py makemigrations --check` |
+| Front-end lint and types | ESLint and `tsc` (exact npm scripts: TBD) |
 | Secret scan | gitleaks via pre-commit |
 | Regenerate API client | TBD (tool not chosen; CI fails if the committed client is stale) |
 
-Still TBD: front-end test runner.
+Also TBD: Python dependency manager, Node package manager, front-end test runner, Makefile or task runner.
 
 ## CI/CD
 
