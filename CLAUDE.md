@@ -71,15 +71,15 @@ Only these are named in the plans. Everything else is **TBD**.
 | Python lint and types | `ruff` and `mypy` (exact invocation and config: TBD) |
 | Python tests | `pytest` against a real Postgres (Hypothesis for ledger properties) |
 | Migration check | `python manage.py makemigrations --check` |
-| Front-end lint and types | ESLint and `tsc` (exact npm scripts: TBD) |
+| Front-end lint and types | `pnpm lint` (ESLint) and `pnpm typecheck` (`tsc -b`), run in `frontend/`; `pnpm build` runs `tsc -b && vite build` |
 | Secret scan | gitleaks via pre-commit |
 | Regenerate API client | TBD (tool not chosen; CI fails if the committed client is stale) |
 
-Also TBD: Python dependency manager, Node package manager, front-end test runner, Makefile or task runner.
+Python dependency manager is uv (`uv.lock`) and Node package manager is pnpm 10 (`pnpm-lock.yaml`, pinned in `packageManager`). Still TBD: front-end test runner.
 
 ## CI/CD
 
-- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check, gitleaks, Docker build.
+- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (TODO Day 10), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`. Third-party actions are pinned to a full commit SHA with the version in a comment.
 - Merge to `main`: build and push images to GHCR, Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
 
 ## Before you finish a change
