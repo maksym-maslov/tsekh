@@ -23,7 +23,7 @@ Current target is **v0.1**: clients, catalog, orders with lifecycle and FEFO sto
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
 | Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain (still a [Guess]) |
 
-Version pins for React, TypeScript, Vite, Mantine, Node, Redis client libraries and Python packages: **TBD** (Redis image is `redis:7`).
+Versions (Day 1): Python 3.13 with deps locked in `backend/uv.lock`; Node 22, pnpm 10, React 19, TypeScript 6.0 (not 7: typescript-eslint does not support it yet), Vite 8, Mantine 9, locked in `frontend/pnpm-lock.yaml`. Images `postgres:17`, `redis:7`.
 
 ## Repository layout
 
@@ -36,7 +36,7 @@ docs/adr/    one short ADR per key decision (8 in v0.1)
 docs/runbook/  server setup, deploy, backup and restore steps
 ```
 
-Exact paths inside `backend/` and `frontend/` (settings module, location of `uk.json`, generated client folder): **TBD**.
+Paths: settings in `backend/config/settings/{base,local,prod}.py` (env-driven via django-environ), apps in `backend/apps/<name>/`, backend tests in `backend/tests/`. Translations in `frontend/src/i18n/uk.json` (plus `en.json`); generated API client goes in `frontend/src/api/generated/` (ignored by ESLint). Local Compose is `compose.yaml` at the repo root; production files live in `deploy/`.
 
 ## Rules that must not be broken
 
@@ -62,20 +62,20 @@ Exact paths inside `backend/` and `frontend/` (settings module, location of `uk.
 
 ## Commands
 
-Only these are named in the plans. Everything else is **TBD**.
+Python deps are managed with **uv** (run from `backend/`), Node deps with **pnpm** (run from `frontend/`). A `Makefile` at the root wraps the common commands (`make help`).
 
 | Task | Command |
 |---|---|
 | Run locally | `docker compose up` (serves both apps) |
 | Seed demo data | `python manage.py seed_demo --reset --seed 42` (must finish in under 2 minutes) |
-| Python lint and types | `ruff` and `mypy` (exact invocation and config: TBD) |
-| Python tests | `pytest` against a real Postgres (Hypothesis for ledger properties) |
-| Migration check | `python manage.py makemigrations --check` |
-| Front-end lint and types | ESLint and `tsc` (exact npm scripts: TBD) |
+| Python lint and types | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .` (config in `backend/pyproject.toml`; mypy strict with django-stubs) |
+| Python tests | `make test` (pytest in the api container, real Postgres; Hypothesis for ledger properties) |
+| Migration check | `python manage.py makemigrations --check` (`make migrations-check`) |
+| Front-end lint and types | `pnpm lint` (ESLint, includes `i18next/no-literal-string`) and `pnpm typecheck` (`tsc -b`) |
 | Secret scan | gitleaks via pre-commit |
 | Regenerate API client | TBD (tool not chosen; CI fails if the committed client is stale) |
 
-Also TBD: Python dependency manager, Node package manager, front-end test runner, Makefile or task runner.
+Still TBD: front-end test runner.
 
 ## CI/CD
 
