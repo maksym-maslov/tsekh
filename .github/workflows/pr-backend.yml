@@ -1,0 +1,107 @@
+name: Backend checks
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/pr-backend.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/pr-backend.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: backend
+
+env:
+  UV_PYTHON: "3.13"
+  # Throwaway values for the CI service container only. Not secrets.
+  DATABASE_URL: postgres://tsekh:tsekh@localhost:5432/tsekh
+  DJANGO_SECRET_KEY: ci-only-not-a-secret
+
+jobs:
+  ruff:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen --group dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  mypy:
+    name: mypy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen --group dev
+      - run: uv run mypy .
+
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: tsekh
+          POSTGRES_USER: tsekh
+          POSTGRES_PASSWORD: tsekh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tsekh -d tsekh"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen --group dev
+      - run: uv run pytest
+
+  migrations:
+    name: migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: tsekh
+          POSTGRES_USER: tsekh
+          POSTGRES_PASSWORD: tsekh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tsekh -d tsekh"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen --group dev
+      - run: uv run python manage.py makemigrations --check --dry-run
