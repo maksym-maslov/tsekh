@@ -29,6 +29,9 @@ FROM base AS prod
 COPY --from=deps /opt/venv /opt/venv
 COPY --chown=app:app . .
 ENV DJANGO_SETTINGS_MODULE=config.settings.prod
+RUN DJANGO_SECRET_KEY=temp \
+    DATABASE_URL=postgres://temp:temp@postgres:5432/temp \
+    python manage.py collectstatic --noinput
 USER app
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
