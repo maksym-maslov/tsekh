@@ -2,7 +2,7 @@
 
 Guidance for Claude Code in the Tsekh repository. Full plans: [docs/big-picture.md](docs/big-picture.md) and [docs/v0.1-plan.md](docs/v0.1-plan.md). Read the v0.1 plan before starting a feature; it holds the data model, API, screens and day-by-day order.
 
-Items marked **TBD** are not decided in the plans yet. Do not pick one silently: ask, or propose it and say so.
+Items marked **TBD** are not decided yet. Do not pick one silently: ask, or propose it and say so. Everything else in this file was chosen on Day 1 and matches the repository; do not second-guess it.
 
 ## What this is
 
@@ -23,7 +23,7 @@ Current target is **v0.1**: clients, catalog, orders with lifecycle and FEFO sto
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
 | Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain (still a [Guess]) |
 
-Version pins for React, TypeScript, Vite, Mantine, Node, Redis client libraries and Python packages: **TBD** (Redis image is `redis:7`).
+Version pins (Day 1, exact ranges live in `backend/pyproject.toml` and `frontend/package.json`; lockfiles are `backend/uv.lock` and `frontend/pnpm-lock.yaml`): Python 3.13, Node 22, pnpm 10 (pinned in `packageManager`), React 19, TypeScript 6.0, Vite 8, Mantine 9, Django `>=5.2,<5.3`, Postgres `postgres:17`, Redis `redis:7`. Python dependency manager is uv; Node package manager is pnpm.
 
 ## Repository layout
 
@@ -36,7 +36,13 @@ docs/adr/    one short ADR per key decision (8 in v0.1)
 docs/runbook/  server setup, deploy, backup and restore steps
 ```
 
-Exact paths inside `backend/` and `frontend/` (settings module, location of `uk.json`, generated client folder): **TBD**.
+Paths inside `backend/` and `frontend/`:
+
+- Django project package `backend/config/` with settings split into `config/settings/base.py`, `local.py` (default for dev, tests and mypy: `config.settings.local`) and `prod.py`. Celery app in `config/celery.py`, health views in `config/health.py`.
+- Apps live in `backend/apps/<app>/` and each has `models.py`, `services.py`, `selectors.py`, `admin.py`, `migrations/`. Backend translations: `backend/locale/`.
+- Front end: `frontend/src/` with `main.tsx`, `App.tsx`, `api/` (hand-written API code so far), and translations in `frontend/src/i18n/uk.json` (default) and `en.json`, wired in `i18n/index.ts`.
+- Local stack: `compose.yaml` at the repo root (project `tsekh-dev`). Production Compose files go in `deploy/` (Day 3).
+- Generated API client folder: **TBD** (not created yet).
 
 ## Rules that must not be broken
 
@@ -62,24 +68,28 @@ Exact paths inside `backend/` and `frontend/` (settings module, location of `uk.
 
 ## Commands
 
-Only these are named in the plans. Everything else is **TBD**.
+Run everything from the repository root unless a row says otherwise. `make help` lists the targets; they wrap the commands below.
 
 | Task | Command |
 |---|---|
-| Run locally | `docker compose up` (serves both apps) |
-| Seed demo data | `python manage.py seed_demo --reset --seed 42` (must finish in under 2 minutes) |
-| Python lint and types | `ruff` and `mypy` (exact invocation and config: TBD) |
-| Python tests | `pytest` against a real Postgres (Hypothesis for ledger properties) |
-| Migration check | `python manage.py makemigrations --check` |
-| Front-end lint and types | ESLint and `tsc` (exact npm scripts: TBD) |
+| Run locally | `docker compose up` or `make up` (back office http://localhost:5173, API http://localhost:8000) |
+| Manage command in the stack | `make manage cmd="createsuperuser"` (runs `python manage.py` in the `api` container) |
+| Seed demo data | `python manage.py seed_demo --reset --seed 42` (must finish in under 2 minutes; command not written yet) |
+| Python install | `uv sync --frozen --group dev` in `backend/` |
+| Python lint, format, types | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy .` in `backend/` (config in `pyproject.toml`; ruff line length 100, mypy strict) |
+| Python tests | `uv run pytest` in `backend/`, or `make test` in the stack; needs a real Postgres (`DATABASE_URL`); Hypothesis for ledger properties |
+| Migration check | `uv run python manage.py makemigrations --check --dry-run` in `backend/`, or `make migrations-check` |
+| Lint everything | `make lint` (ruff, mypy, `pnpm lint`, `pnpm typecheck`); `make fmt` formats the backend |
+| Front-end install | `pnpm install --frozen-lockfile` in `frontend/` |
+| Front-end lint and types | `pnpm lint` (ESLint, zero warnings) and `pnpm typecheck` (`tsc -b`) in `frontend/`; `pnpm build` runs `tsc -b && vite build` |
 | Secret scan | gitleaks via pre-commit |
-| Regenerate API client | TBD (tool not chosen; CI fails if the committed client is stale) |
+| Regenerate API client | **TBD** (tool not chosen; CI fails if the committed client is stale) |
 
-Also TBD: Python dependency manager, Node package manager, front-end test runner, Makefile or task runner.
+Still **TBD**: front-end test runner.
 
 ## CI/CD
 
-- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check, gitleaks, Docker build.
+- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (not built yet), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
 - Merge to `main`: build and push images to GHCR, Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
 
 ## Before you finish a change
