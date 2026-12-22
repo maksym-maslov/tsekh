@@ -309,3 +309,34 @@ Expected: sshd on 22 and 2222; `Status: active`; `active` twice; the swap file; 
 Finally reboot once (`reboot`) and repeat the three SSH commands after a minute. This proves `ssh` (not the socket), fail2ban, Docker and swap come back on their own. If SSH does not return, use the Hetzner console (see the top of this page).
 
 Clean up: `rm -r /root/server-config` (it holds no secrets, but it is no longer needed).
+
+## Rebuilding on the same IP
+
+Why: a rebuilt server (or a new one that got the old IP) has new SSH host keys. Your laptop still remembers the old ones and refuses to connect with `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`. That is the protection working. Do not silence it with `StrictHostKeyChecking=no`: remove the old entries, then check the new key yourself before you trust it.
+
+1. Remove the old entries (on your computer). Port 22 is stored as the bare address and port 2222 as `[address]:2222`, so run both:
+   ```bash
+   ssh-keygen -R <SERVER_IP>
+   ssh-keygen -R "[<SERVER_IP>]:2222"
+   ```
+   Expected: `Host ... found: line N` and `Updated` for each. "not found" for 2222 is fine on a first rebuild before step 3. If the domain name was used to connect, also run `ssh-keygen -R office.<DOMAIN>`.
+
+2. Read the real fingerprint from the Hetzner Console. Open the Cloud Console, select `tsekh-prod`, click the console icon (web terminal), log in as `root` (use "Reset root password" in the Rescue tab if the server has no password yet), and run:
+   ```bash
+   ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+   ```
+   Expected: one line like `256 SHA256:<FINGERPRINT> root@tsekh-prod (ED25519)`. The console is a separate path from SSH, so a man in the middle cannot fake it.
+
+3. Connect once and compare (on your computer, from a network that allows port 22):
+   ```bash
+   ssh -p 22 -o VisualHostKey=no root@<SERVER_IP>
+   ```
+   The prompt shows `ED25519 key fingerprint is SHA256:<FINGERPRINT>`. Answer `yes` only if it is identical to step 2, character by character. If it differs, answer `no` and stop: something is between you and the server.
+
+4. Port 2222 has its own entry but the same key (sshd uses the same host keys on both ports), so after step 3 connect once there too and expect the same fingerprint:
+   ```bash
+   ssh -p 2222 deploy@<SERVER_IP> true
+   ```
+   Until step 3 of this runbook has run on the new server, port 2222 does not exist yet; skip this and come back to it.
+
+Do not run `deploy/scripts/verify-server.sh` before these steps: it uses `StrictHostKeyChecking=accept-new`, which stores an unknown key without asking. After `ssh-keygen -R` it would trust whatever answers first.
