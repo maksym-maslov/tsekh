@@ -19,7 +19,7 @@ Current target is **v0.1**: clients, catalog, orders with lifecycle and FEFO sto
 | Database | PostgreSQL 17 |
 | Front end | React, TypeScript, Vite, TanStack Query, react-i18next, Mantine; typed API client generated from the OpenAPI schema |
 | Runtime | Docker Compose (`tsekh-prod`): nginx, api (Gunicorn), worker, scheduler, postgres, redis, certbot, backup |
-| Server | Ubuntu 24.04 LTS on Hetzner CPX22 (2 vCPU, 4 GB, Helsinki, server name `tsekh-prod`; the cheaper CX23 was unavailable). Domain: `tsekh.app` (`tsekh.dev` was taken). SSH listens on 22 and 2222 because home networks may block 22. |
+| Server | Ubuntu 24.04 LTS on Hetzner CX23 (2 vCPU, 4 GB, 40 GB, Helsinki, server name `tsekh-prod`). Domain: `tsekh.app` (`tsekh.dev` was taken). SSH listens on 22 and 2222 because home networks may block 22. |
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
 | Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain (still a [Guess]) |
 
@@ -48,7 +48,7 @@ Exact paths inside `backend/` and `frontend/` (settings module, location of `uk.
 6. **State machines in code.** Order transitions live in a hand-written table in `orders/states.py`, each tied to one service. Status changes are `OrderStatusChange` rows. Business actions are verb endpoints (`POST /orders/{id}/confirm/`), never a PATCH of `status`.
 7. **Ukrainian first, i18n everywhere.** Django i18n and react-i18next with Ukrainian as default; no hard-coded UI strings (an ESLint rule enforces it). `uk-UA` dates and numbers. Translatable data uses uk/en columns via modeltranslation. Code, comments, README and ADRs are in English.
 8. **Public repo: no secrets, ever.** Never commit `.env` files, API keys, SSH keys, passwords, dumps, backups or Terraform state. Commit only `.env.example` and sops-encrypted secrets. gitleaks runs in pre-commit and CI. All data is fictional.
-9. **Small budget.** One VPS, about €19 to €22 a month in total (CPX22 at about €17; the original €8 to €12 target needed the unavailable CX23), free tiers elsewhere. Do not add paid services or extra containers without asking. 4 GB RAM: Gunicorn 3 workers, 1 Celery worker with concurrency 2. (Later: LLM calls run on a schedule with hard budgets, never on visitor clicks; CI evals replay recorded responses.)
+9. **Small budget.** One VPS, about €8 to €12 a month in total (CX23 at about €6 with IPv4), free tiers elsewhere. Do not add paid services or extra containers without asking. 4 GB RAM: Gunicorn 3 workers, 1 Celery worker with concurrency 2. (Later: LLM calls run on a schedule with hard budgets, never on visitor clicks; CI evals replay recorded responses.)
 
 ## Coding conventions
 
@@ -71,15 +71,15 @@ Only these are named in the plans. Everything else is **TBD**.
 | Python lint and types | `ruff` and `mypy` (exact invocation and config: TBD) |
 | Python tests | `pytest` against a real Postgres (Hypothesis for ledger properties) |
 | Migration check | `python manage.py makemigrations --check` |
-| Front-end lint and types | `pnpm lint` (ESLint) and `pnpm typecheck` (`tsc -b`), run in `frontend/`; `pnpm build` runs `tsc -b && vite build` |
+| Front-end lint and types | ESLint and `tsc` (exact npm scripts: TBD) |
 | Secret scan | gitleaks via pre-commit |
 | Regenerate API client | TBD (tool not chosen; CI fails if the committed client is stale) |
 
-Python dependency manager is uv (`uv.lock`) and Node package manager is pnpm 10 (`pnpm-lock.yaml`, pinned in `packageManager`). Still TBD: front-end test runner.
+Also TBD: Python dependency manager, Node package manager, front-end test runner, Makefile or task runner.
 
 ## CI/CD
 
-- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (TODO Day 10), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`. Third-party actions are pinned to a full commit SHA with the version in a comment.
+- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check, gitleaks, Docker build.
 - Merge to `main`: build and push images to GHCR, Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
 
 ## Before you finish a change
