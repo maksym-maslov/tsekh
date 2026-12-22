@@ -1,6 +1,6 @@
 # Server setup runbook
 
-Takes a fresh Ubuntu 24.04 LTS VPS (Hetzner CPX22, 4 GB RAM, server name `tsekh-prod`) to a hardened base. Run it by hand, top to bottom. Config files live in [`deploy/server/`](../../deploy/server/).
+Takes a fresh Ubuntu 24.04 LTS VPS (Hetzner CX23, 4 GB RAM, server name `tsekh-prod`) to a hardened base. Run it by hand, top to bottom. Config files live in [`deploy/server/`](../../deploy/server/).
 
 Placeholders: `<SERVER_IP>` (server address), `<MY_PUBLIC_KEY>` (one line from your `~/.ssh/id_ed25519.pub`), `<YOUR_IP>` (your own public IP, only to lift a fail2ban ban), `<DOMAIN>` (`tsekh.app`; once DNS points at the server you can use it instead of `<SERVER_IP>`). Never commit real values.
 

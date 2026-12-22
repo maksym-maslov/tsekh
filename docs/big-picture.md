@@ -132,7 +132,7 @@ Start with 4 GB of RAM for v0.1, and plan for 8 GB from v0.2, when Prometheus, G
 
 | Option | Spec | Price | Notes |
 |---|---|---|---|
-| [Hetzner CX23](https://www.hetzner.com/cloud/cost-optimized) | 2 vCPU, 4 GB, 40 GB NVMe | €5.99 + VAT | Best value, but shown as unavailable on 20 Dec 2026. CX33 (4 vCPU, 8 GB) is €8.99. |
+| [Hetzner CX23](https://www.hetzner.com/cloud/cost-optimized) | 2 vCPU, 4 GB, 40 GB NVMe | €5.99 + VAT | Chosen: ordered on 22 Dec 2026 at €5.49 (it showed as unavailable on 20 Dec). CX33 (4 vCPU, 8 GB) is €8.99. |
 | [OVHcloud VPS-1](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing) | 2 vCores, 40 GB NVMe | from $4.54 | Cheapest listed; daily backup included. |
 | [Vultr Cloud Compute](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing) | 2 vCPU, 4 GB, 80 GB | $20 | Hourly billing, easy to tear down. |
 | [DigitalOcean Basic Droplet](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing) | 2 vCPU, 4 GB, 80 GiB | $24 | Well known; good docs and managed extras, but pricier. |
