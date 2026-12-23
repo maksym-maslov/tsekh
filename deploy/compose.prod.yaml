@@ -1,0 +1,82 @@
+name: tsekh-prod
+
+x-backend: &backend
+  image: ghcr.io/maksym-maslov/tsekh-backend:${IMAGE_TAG:?set in .env}
+  restart: unless-stopped
+  environment:
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set in .env}
+    DJANGO_ALLOWED_HOSTS: office.tsekh.app
+    DATABASE_URL: postgres://tsekh:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/tsekh
+    CELERY_BROKER_URL: redis://redis:6379/0
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tsekh
+      POSTGRES_USER: tsekh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tsekh -d tsekh"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8000/healthz', headers={'Host': 'office.tsekh.app'}))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    <<: *backend
+    command: celery -A config worker --loglevel=info --concurrency=2
+
+  scheduler:
+    <<: *backend
+    command: celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+
+  nginx:
+    image: ghcr.io/maksym-maslov/tsekh-frontend:${IMAGE_TAG:?set in .env}
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-webroot:/var/www/certbot:ro
+      - ./nginx:/etc/nginx/tsekh:ro
+      - ./nginx/40-tsekh-config.sh:/docker-entrypoint.d/40-tsekh-config.sh:ro
+
+  certbot:
+    image: certbot/certbot:v5.12.1
+    profiles: ["tools"]
+    user: "101:101"
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+
+
+volumes:
+  pgdata:
+  letsencrypt:
+  certbot-webroot:
