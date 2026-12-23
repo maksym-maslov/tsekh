@@ -19,3 +19,6 @@ CMD ["pnpm", "dev"]
 FROM deps AS build
 COPY . .
 RUN pnpm build
+
+FROM nginxinc/nginx-unprivileged:1.30 AS prod
+COPY --from=build /app/dist/ /usr/share/nginx/html/
