@@ -40,24 +40,7 @@ Expected: the first and the two `@` lines print `<SERVER_IP>`; the AAAA line pri
 
 If your own resolver still shows an old or empty answer, the other two resolvers decide whether the record is live. Wait one TTL and ask again. Do not start certbot until all three agree.
 
-## 4. Fallback: duckdns.org (no domain bought)
-
-Use `tsekh.duckdns.org`; the back office is then served at `office.tsekh.duckdns.org`.
-
-1. Sign in at duckdns.org and create the subdomain `tsekh`. Copy the token into your password manager.
-2. Set the IP once (the server IP is fixed, so no updater cron is needed). The token stays in your shell, never in a file in the repo:
-   ```bash
-   read -rs DUCKDNS_TOKEN
-   curl -s "https://www.duckdns.org/update?domains=tsekh&token=${DUCKDNS_TOKEN}&ip=<SERVER_IP>"; echo
-   unset DUCKDNS_TOKEN
-   ```
-   Expected: `OK`.
-3. Check with `dig +short A tsekh.duckdns.org` and `dig +short A office.tsekh.duckdns.org`. DuckDNS answers for sub-subdomains with the same IP; if the second one is empty, use `tsekh.duckdns.org` itself as the back office host and say so in the ADR.
-4. Everywhere else read `<DOMAIN>` as `tsekh.duckdns.org`.
-
-Limits: no TTL control, no AAAA of your own, and certificates share Let's Encrypt rate limits with all `duckdns.org` users. Move to a real domain before the portfolio is shown to anyone.
-
-## 5. Verify the server
+## 4. Verify the server
 
 `deploy/scripts/verify-server.sh` is read-only and runs from your laptop (needs `ssh` and `nc`; `nmap` is used if installed):
 ```bash
@@ -68,7 +51,7 @@ It prints PASS, FAIL or SKIP per check and exits 1 on any FAIL. Without argument
 
 ### What passes when
 
-After M2 (server access: the whole of [server-setup.md](server-setup.md) done by hand over SSH), these pass with no DNS at all:
+Once the whole of [server-setup.md](server-setup.md) is done, these pass with no DNS at all:
 
 - root SSH login refused
 - password login refused
@@ -82,9 +65,9 @@ After M2 (server access: the whole of [server-setup.md](server-setup.md) done by
 - Docker log options set
 - time zone Europe/Kyiv
 
-Two results are not final after M2:
+Two results are not final at that point:
 
 - Ports 80 and 443 show SKIP until the production Compose stack (Nginx) runs, because ufw allows them but nothing listens.
-- The `office.<DOMAIN> resolves to <SERVER_IP>` check needs the DNS record from step 2 (and the `DOMAIN` argument). It is SKIP without the argument and FAIL until the record has propagated. It does not depend on M3.
+- The `office.<DOMAIN> resolves to <SERVER_IP>` check needs the DNS record from step 2 (and the `DOMAIN` argument). It is SKIP without the argument and FAIL until the record has propagated.
 
-M3 (GitHub branch protection, secret scanning and push protection) is set in the GitHub web UI and cannot be checked by this script.
+The script does not check the GitHub settings (branch protection, secret scanning and push protection). Those are set in the GitHub web UI.
