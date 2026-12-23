@@ -2,7 +2,7 @@
 
 Maksym · 21 Dec 2026
 
-> This file is the source of truth. It began as a Claude Doc, which is no longer updated. The detailed plan for the first version is [v0.1-plan.md](v0.1-plan.md).
+The detailed plan for the first version is [v0.1-plan.md](v0.1-plan.md).
 
 ## Purpose and goals
 
@@ -68,7 +68,7 @@ These eight decisions are fixed from v0.1, because every later version depends o
 
 ## Roadmap
 
-Each version ships live on the VPS, with a tagged release, a changelog entry and a short demo clip. This version of the roadmap already includes the changes proposed in the next section.
+Each version ships live on the VPS, with a tagged release, a changelog entry and a short demo clip. The next section explains why the scope is split this way.
 
 | Version | Scope | What it demonstrates | Demo moment |
 |---|---|---|---|
@@ -80,27 +80,27 @@ Each version ships live on the VPS, with a tagged release, a changelog entry and
 | v0.6 Storefront and Ops agent | Public shop for frozen meal kits on the same catalog and stock, sandbox payments, Nova Poshta test shipments, marketplace XML feed. **Ops agent** reading the v0.2 metrics and logs. | Public-facing web and integrations; AI applied to operations. | Buy a meal kit and watch the order land in the back office. Then break something; the Ops agent explains the cause in Telegram. |
 | v1.0 Polish | Server setup in Ansible, Playwright end-to-end tests, full eval suite, English translation, ADRs, runbook, disaster recovery drill with a measured recovery time, README, demo video. | Finished, documented, reproducible work. | Rebuild the whole system on a fresh VPS from the repo and the latest backup, timed. |
 
-## Changes to the original description
+## Scope and design choices
 
-The description is strong; these changes make it easier to finish and more convincing. Each is marked **[Change]** for a firm recommendation or **[Guess]** where it depends on your preferences.
+These choices keep the project finishable and convincing.
 
 **Order and scope**
 
-- **[Change] Evals start with the first agent (v0.3), not v1.0.** Evals are the strongest proof that the AI layer is engineered. Adding them late means rewriting prompts that were never tested.
-- **[Change] The Checker moves to v0.4, next to the Purchaser.** The demo story (Planner, then Checker, then Purchaser) needs it early, and it is a cheap agent to build once the framework exists.
-- **[Change] Backups and basic alerting move into v0.1.** A live system with no backups looks careless to a DevOps reviewer. v0.1 gets nightly encrypted dumps and uptime and error alerts to Telegram; the full Prometheus, Grafana and Loki stack follows in v0.2, because DevOps is the main focus. Ansible moves from Future into v1.0 for the same reason.
-- **[Change] Staging moves to v0.2.** It becomes a second Compose project on the same VPS once there is enough to break. v1.0 is then only polish.
-- **[Change] Stock Keeper and Sales Assistant agents move to Future.** They are not in any version and add little the other agents do not already show.
-- **[Change] Social media posting moves to Future,** or becomes drafts only. Real Instagram publishing needs app review and adds nothing to the core story.
-- **[Change] pgvector memory moves to Future.** Retrieval over a few recipes and supplier terms is not needed; a well-structured prompt with the data is enough. Learning from corrections can start as a simple table of past edits shown to the agent.
+- **Evals start with the first agent (v0.3), not v1.0.** Evals are the strongest proof that the AI layer is engineered. Adding them late means rewriting prompts that were never tested.
+- **The Checker arrives in v0.4, next to the Purchaser.** The demo story (Planner, then Checker, then Purchaser) needs it early, and it is a cheap agent to build once the framework exists.
+- **Backups and basic alerting are in v0.1.** A live system with no backups looks careless to a DevOps reviewer. v0.1 gets nightly encrypted dumps and uptime and error alerts to Telegram; the full Prometheus, Grafana and Loki stack follows in v0.2, because DevOps is the main focus. Ansible is in v1.0 for the same reason.
+- **Staging arrives in v0.2.** It becomes a second Compose project on the same VPS once there is enough to break. v1.0 is then only polish.
+- **No Stock Keeper or Sales Assistant agents before v1.0.** They add little the other agents do not already show.
+- **No social media posting before v1.0,** or drafts only. Real Instagram publishing needs app review and adds nothing to the core story.
+- **No pgvector memory before v1.0.** Retrieval over a few recipes and supplier terms is not needed; a well-structured prompt with the data is enough. Learning from corrections can start as a simple table of past edits shown to the agent.
 
 **Design**
 
-- **[Change] Agents use calculation tools for the arithmetic.** The Planner should not compute ingredient requirements itself. A deterministic `calculate_requirements` tool does the maths; the agent chooses, explains and flags. The same applies to the Reconciler, where rules match first.
-- **[Change] Agent runs execute in Celery, with structured output validated by Pydantic.** Malformed output is retried, then sent to a dead-letter list visible in the inbox.
-- **[Guess] Use the Anthropic API directly behind the thin `llm` module,** without LangChain or similar frameworks. A hand-written tool loop is short and shows you understand it.
-- **[Decided] Storefront as Django templates with HTMX** instead of a second React app or Next.js. It is fast, good for SEO and much less work. Keep React for the back office, where it earns its place. Both share the same API and service layer. Decided by Maksym on 21 Dec 2026.
-- **[Guess] Use Sentry (free tier) or GlitchTip for error tracking from v0.1.** Cheap, and reviewers recognise it.
+- **Agents use calculation tools for the arithmetic.** The Planner should not compute ingredient requirements itself. A deterministic `calculate_requirements` tool does the maths; the agent chooses, explains and flags. The same applies to the Reconciler, where rules match first.
+- **Agent runs execute in Celery, with structured output validated by Pydantic.** Malformed output is retried, then sent to a dead-letter list visible in the inbox.
+- **Use the Anthropic API directly behind the thin `llm` module,** without LangChain or similar frameworks. A hand-written tool loop is short and shows you understand it.
+- **Storefront as Django templates with HTMX** instead of a second React app or Next.js. It is fast, good for SEO and much less work. Keep React for the back office, where it earns its place. Both share the same API and service layer.
+- **Use Sentry (free plan) for error tracking from v0.1.** It costs nothing, uses no server memory, and reviewers recognise it.
 
 ## Risks
 
@@ -117,47 +117,27 @@ The description is strong; these changes make it easier to finish and more convi
 
 ## Decisions and constraints
 
-Maksym answered the open questions on 21 Dec 2026, and the sections above already reflect the answers.
-
 | Topic | Decision | Effect on the plan |
 |---|---|---|
 | Focus | DevOps first, then backend and AI engineering | Observability moves to v0.2, staging to v0.2, Ansible into v1.0. Operations get the deepest work. |
-| Time | 7 to 8 hours a day or more | Versions can be substantial. [Guess] Each version is about 1 to 3 weeks of work at this pace. |
-| Language | Ukrainian first, English later | Django i18n and react-i18next from v0.1, Ukrainian as the default, every string translatable. Seed data in Ukrainian. English translation in v1.0. [Guess] Code, README and ADRs in English, so international reviewers can read them. |
+| Time | 7 to 8 hours a day or more | Versions can be substantial. Each version is about 1 to 3 weeks of work at this pace. |
+| Language | Ukrainian first, English later | Django i18n and react-i18next from v0.1, Ukrainian as the default, every string translatable. Seed data in Ukrainian. English translation in v1.0. Code, README and ADRs in English, so international reviewers can read them. |
 | Budget | Small to medium | One VPS. A hard monthly LLM cap per agent and in total. A small, cheap model for most agents; a stronger one only where it earns it. Agents run on a schedule, never on visitor clicks. CI evals replay recorded LLM responses, so CI costs nothing; live evals run on demand. |
 
-### Hosting and domain options
+### Hosting and domain
 
-Start with 4 GB of RAM for v0.1, and plan for 8 GB from v0.2, when Prometheus, Grafana and Loki arrive. Prices are monthly, checked on 20 Dec 2026.
+The server is a Hetzner CX23 in Helsinki: 2 vCPU, 4 GB of RAM and 40 GB of NVMe disk, ordered on 22 Dec 2026 at €5.49 a month. That is enough for v0.1. From v0.2, when Prometheus, Grafana and Loki arrive, plan for 8 GB: a CX33 (4 vCPU, 8 GB) was €8.99 a month on 20 Dec 2026.
 
-| Option | Spec | Price | Notes |
-|---|---|---|---|
-| [Hetzner CX23](https://www.hetzner.com/cloud/cost-optimized) | 2 vCPU, 4 GB, 40 GB NVMe | €5.99 + VAT | Chosen: ordered on 22 Dec 2026 at €5.49 (it showed as unavailable on 20 Dec). CX33 (4 vCPU, 8 GB) is €8.99. |
-| [OVHcloud VPS-1](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing) | 2 vCores, 40 GB NVMe | from $4.54 | Cheapest listed; daily backup included. |
-| [Vultr Cloud Compute](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing) | 2 vCPU, 4 GB, 80 GB | $20 | Hourly billing, easy to tear down. |
-| [DigitalOcean Basic Droplet](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing) | 2 vCPU, 4 GB, 80 GiB | $24 | Well known; good docs and managed extras, but pricier. |
-
-Recommendation: Hetzner if a CX plan is in stock when you order, otherwise OVHcloud. Both keep the server under about €10 a month.
-
-Domain: `tsekh.app` was chosen on 21 Dec 2026 (`tsekh.dev` is taken). Subdomains: `office.` (back office, so the live URL is office.tsekh.app), `shop.` (storefront), `api.`, `grafana.`. A `.dev` or `.app` domain also forces HTTPS in browsers, which suits the project.
+The domain is `tsekh.app`. Subdomains: `office.` (back office, so the live URL is office.tsekh.app), `shop.` (storefront), `api.`, `grafana.`. A `.app` domain also forces HTTPS in browsers, which suits the project.
 
 ### Publishing the repository
 
-Decided: the repository is public from day 1. The history, CI runs and pull requests are the strongest evidence of skill, and a reviewer can only see them in a public repo.
+The repository is public from day 1. The history, CI runs and pull requests are the strongest evidence of skill, and a reviewer can only see them in a public repo.
 
-| Public | Private |
-|---|---|
-| Reviewers see code, commits, CI and ADRs | Reviewers see only the demo and your claims |
-| Early mistakes are visible, which shows growth | Nothing is visible, so nothing is judged |
-| A leaked secret is public at once | A leaked secret stays contained |
-| Anyone can copy it (low risk for a portfolio) | No copying |
-
-What stays out of the repo either way:
+What stays out of the repo:
 
 - Secrets: `.env` files, API keys, SSH keys, database passwords. Commit only `.env.example` and secrets encrypted with sops.
 - Backups, database dumps and Terraform state.
 - Any real personal data. The seed data is fictional.
 
 Safeguards: gitleaks in pre-commit and CI, GitHub secret scanning with push protection, and an MIT licence.
-
-Sources: [Hetzner cost-optimized plans](https://www.hetzner.com/cloud/cost-optimized), [VPS hosting pricing index](https://hackceleration.com/labs/pricing-index/vps-hosting-pricing).

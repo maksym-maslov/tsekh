@@ -46,11 +46,11 @@ Maksym opens and merges the PRs. Never push to `main`, open a PR or merge one.
 | Backend | Python 3.13, Django 5.2 LTS, Django REST Framework, drf-spectacular, django-filter, django-modeltranslation |
 | Jobs | Celery with Redis, Celery beat |
 | Database | PostgreSQL 17 |
-| Front end | React, TypeScript, Vite, TanStack Query, react-i18next, Mantine; typed API client generated from the OpenAPI schema |
+| Front end | React, TypeScript, Vite, TanStack Query, react-i18next, Mantine; typed API client generated from the OpenAPI schema with Hey API (`@hey-api/openapi-ts`, exact version pin; set up on Day 10); Vitest with Testing Library (set up on Day 11). Routing library: **TBD**, decide in the Day 11 plan |
 | Runtime | Docker Compose (`tsekh-prod`): nginx (image `tsekh-frontend`, with the built React app inside), api (Gunicorn), worker, scheduler, postgres, redis. certbot has the `tools` profile: it runs only on demand, and a systemd timer on the server starts the renewal. A backup container arrives on Day 5 |
-| Server | Ubuntu 24.04 LTS on Hetzner CX23 (2 vCPU, 4 GB, 40 GB, Helsinki, server name `tsekh-prod`). Domain: `tsekh.app` (`tsekh.dev` was taken). SSH listens on 22 and 2222 because home networks may block 22. |
+| Server | Ubuntu 24.04 LTS on Hetzner CX23 (2 vCPU, 4 GB, 40 GB, Helsinki, server name `tsekh-prod`). Domain: `tsekh.app`. SSH listens on 22 and 2222 because home networks may block 22. |
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
-| Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain (still a [Guess]) |
+| Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain |
 
 Version pins (Day 1, exact ranges live in `backend/pyproject.toml` and `frontend/package.json`; lockfiles are `backend/uv.lock` and `frontend/pnpm-lock.yaml`): Python 3.13, Node 22, pnpm 10 (pinned in `packageManager`), React 19, TypeScript 6.0, Vite 8, Mantine 9, Django `>=5.2,<5.3`, Postgres `postgres:17`, Redis `redis:7`. Python dependency manager is uv; Node package manager is pnpm.
 
@@ -72,7 +72,7 @@ Paths inside `backend/` and `frontend/`:
 - Apps live in `backend/apps/<app>/` and each has `models.py`, `services.py`, `selectors.py`, `admin.py`, `migrations/`. Backend translations: `backend/locale/`.
 - Front end: `frontend/src/` with `main.tsx`, `App.tsx`, `api/` (hand-written API code so far), and translations in `frontend/src/i18n/uk.json` (default) and `en.json`, wired in `i18n/index.ts`.
 - Local stack: `compose.yaml` at the repo root (project `tsekh-dev`). Production stack: `deploy/compose.prod.yaml`, which lives in `/opt/tsekh` on the server.
-- Generated API client folder: **TBD** (not created yet).
+- Generated API client: `frontend/src/api/generated/` (created on Day 10; ESLint already ignores it). Never edit it by hand.
 
 ## Rules that must not be broken
 
@@ -113,13 +113,12 @@ Run everything from the repository root unless a row says otherwise. `make help`
 | Front-end install | `pnpm install --frozen-lockfile` in `frontend/` |
 | Front-end lint and types | `pnpm lint` (ESLint, zero warnings) and `pnpm typecheck` (`tsc -b`) in `frontend/`; `pnpm build` runs `tsc -b && vite build` |
 | Secret scan | gitleaks via pre-commit |
-| Regenerate API client | **TBD** (tool not chosen; CI fails if the committed client is stale) |
-
-Still **TBD**: front-end test runner.
+| Regenerate API client | Hey API; the command is added on Day 10. CI will fail if the committed client is stale |
+| Front-end tests | Vitest; the command is added on Day 11 |
 
 ## CI/CD
 
-- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (not built yet), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
+- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (Day 10), Vitest (Day 11), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
 - Merge to `main`, working now: `publish-images.yml` builds both images and pushes `tsekh-backend` and `tsekh-frontend` to GHCR, tagged with the full commit SHA.
 - Merge to `main`, planned for Day 4: Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
 

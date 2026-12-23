@@ -40,24 +40,7 @@ Expected: the first and the two `@` lines print `<SERVER_IP>`; the AAAA line pri
 
 If your own resolver still shows an old or empty answer, the other two resolvers decide whether the record is live. Wait one TTL and ask again. Do not start certbot until all three agree.
 
-## 4. Fallback: duckdns.org (no domain bought)
-
-Use `tsekh.duckdns.org`; the back office is then served at `office.tsekh.duckdns.org`.
-
-1. Sign in at duckdns.org and create the subdomain `tsekh`. Copy the token into your password manager.
-2. Set the IP once (the server IP is fixed, so no updater cron is needed). The token stays in your shell, never in a file in the repo:
-   ```bash
-   read -rs DUCKDNS_TOKEN
-   curl -s "https://www.duckdns.org/update?domains=tsekh&token=${DUCKDNS_TOKEN}&ip=<SERVER_IP>"; echo
-   unset DUCKDNS_TOKEN
-   ```
-   Expected: `OK`.
-3. Check with `dig +short A tsekh.duckdns.org` and `dig +short A office.tsekh.duckdns.org`. DuckDNS answers for sub-subdomains with the same IP; if the second one is empty, use `tsekh.duckdns.org` itself as the back office host and say so in the ADR.
-4. Everywhere else read `<DOMAIN>` as `tsekh.duckdns.org`.
-
-Limits: no TTL control, no AAAA of your own, and certificates share Let's Encrypt rate limits with all `duckdns.org` users. Move to a real domain before the portfolio is shown to anyone.
-
-## 5. Verify the server
+## 4. Verify the server
 
 `deploy/scripts/verify-server.sh` is read-only and runs from your laptop (needs `ssh` and `nc`; `nmap` is used if installed):
 ```bash
