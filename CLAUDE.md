@@ -1,14 +1,43 @@
 # CLAUDE.md
 
-Guidance for Claude Code in the Tsekh repository. Full plans: [docs/big-picture.md](docs/big-picture.md) and [docs/v0.1-plan.md](docs/v0.1-plan.md). Read the v0.1 plan before starting a feature; it holds the data model, API, screens and day-by-day order.
+Guidance for Claude Code in the Tsekh repository. Full plans: [docs/big-picture.md](docs/big-picture.md) and [docs/v0.1-plan.md](docs/v0.1-plan.md). Read the v0.1 plan before starting a feature; it holds the data model, API, screens and day-by-day order. Current progress: the status line above its day table, and the latest file in [docs/days/](docs/days/).
 
-Items marked **TBD** are not decided yet. Do not pick one silently: ask, or propose it and say so. Everything else in this file was chosen on Day 1 and matches the repository; do not second-guess it.
+Items marked **TBD** are not decided yet. Do not pick one silently: ask, or propose it and say so. Everything else in this file is decided; do not second-guess it. If it no longer matches the repository, say so and update it.
 
 ## What this is
 
 Tsekh is a solo portfolio project: a back office for a fictional dumpling and bakery producer ("Цех смаку", Kyiv region). It must convince a reviewer in about 10 minutes that one person can own a real system end to end. Priority order: **DevOps first, then backend, then AI engineering.** Prefer a smaller, deeper product over a wide, shallow one.
 
 Current target is **v0.1**: clients, catalog, orders with lifecycle and FEFO stock reservation, stock ledger, audit log, roles, Ukrainian React back office, hardened VPS, CI/CD, backups, alerts, seeded demo. Not in v0.1: recipes and production, suppliers and POs, staff, Telegram bot, finance, storefront, Prometheus/Grafana/Loki, staging, all AI agents.
+
+## Workflow
+
+Work goes day by day through the table in [docs/v0.1-plan.md](docs/v0.1-plan.md). Each day is split into small tasks, and each task is one branch, one commit and one PR.
+
+**Starting a day**
+
+1. Read the day's row in the v0.1 plan and the previous file in `docs/days/`. Check `git status`, the current branch and whether earlier PRs are merged.
+2. Propose a plan that splits the day into logical tasks, using the template in [docs/days/README.md](docs/days/README.md). Do not start work before Maksym approves it.
+3. Save the approved plan as `docs/days/day-NN.md` on the branch `dayN/plan`, then commit and push it.
+
+**Task size:** one purpose, reviewable in one sitting, leaves `main` working, and has its own "done when" check. Usually 3 to 6 a day. If the title needs an "and", split it.
+
+**Branches:** `dayN/<short-name>`, created from an up-to-date `main`. Work outside a day uses `docs/<name>`, `ci/<name>` or `fix/<name>`. Do not stack branches: PRs are squash-merged, so a stacked branch conflicts. If a task needs one that is not merged yet, ask Maksym to merge it first.
+
+**Finishing a task**
+
+1. Run the checks in "Before you finish a change". If one fails, do not commit; fix it or report it.
+2. Tick the task in the day file, in the same commit.
+3. Commit and push the task branch without asking. Stage only the files of this task.
+4. Report the branch, the commit title, the link `https://github.com/maksym-maslov/tsekh/compare/main...<branch>?expand=1` and the next task.
+
+Maksym opens and merges the PRs. Never push to `main`, open a PR or merge one.
+
+**Prose docs wait for approval:** show drafts of runbooks, READMEs, ADRs and plans to Maksym before committing them. Ticking a task or adding a note to a day file needs no approval.
+
+**Commit messages:** Claude writes them. Title: `Day N: <what changed>`, or `Docs:`, `CI:` or `Fix:` outside a day. Add 1 to 3 lines on why when the title does not say it. Aim for one commit per branch: GitHub then suggests its title for the PR, and the PR title becomes the commit on `main`.
+
+**Ending a day:** check the day's "Done when" in the v0.1 plan, write what moved to another day in the day file, and update the status line above the day table. These edits go into the last task's commit.
 
 ## Stack
 
@@ -18,7 +47,7 @@ Current target is **v0.1**: clients, catalog, orders with lifecycle and FEFO sto
 | Jobs | Celery with Redis, Celery beat |
 | Database | PostgreSQL 17 |
 | Front end | React, TypeScript, Vite, TanStack Query, react-i18next, Mantine; typed API client generated from the OpenAPI schema |
-| Runtime | Docker Compose (`tsekh-prod`): nginx, api (Gunicorn), worker, scheduler, postgres, redis, certbot, backup |
+| Runtime | Docker Compose (`tsekh-prod`): nginx (image `tsekh-frontend`, with the built React app inside), api (Gunicorn), worker, scheduler, postgres, redis. certbot has the `tools` profile: it runs only on demand, and a systemd timer on the server starts the renewal. A backup container arrives on Day 5 |
 | Server | Ubuntu 24.04 LTS on Hetzner CX23 (2 vCPU, 4 GB, 40 GB, Helsinki, server name `tsekh-prod`). Domain: `tsekh.app` (`tsekh.dev` was taken). SSH listens on 22 and 2222 because home networks may block 22. |
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
 | Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain (still a [Guess]) |
@@ -30,10 +59,11 @@ Version pins (Day 1, exact ranges live in `backend/pyproject.toml` and `frontend
 ```
 backend/     Django project; apps: accounts, audit, catalog, clients, warehouse, orders
 frontend/    Vite + React back office (Ukrainian strings in uk.json)
-deploy/      Compose files, Nginx, server config
+deploy/      compose.prod.yaml, nginx/, server/ (server config), scripts/
 docs/        big-picture.md, v0.1-plan.md
+docs/days/   one plan per working day, with a task checklist
 docs/adr/    one short ADR per key decision (8 in v0.1)
-docs/runbook/  server setup, deploy, backup and restore steps
+docs/runbook/  server setup, DNS, TLS; deploy (Day 4), backup and restore (Day 5)
 ```
 
 Paths inside `backend/` and `frontend/`:
@@ -41,7 +71,7 @@ Paths inside `backend/` and `frontend/`:
 - Django project package `backend/config/` with settings split into `config/settings/base.py`, `local.py` (default for dev, tests and mypy: `config.settings.local`) and `prod.py`. Celery app in `config/celery.py`, health views in `config/health.py`.
 - Apps live in `backend/apps/<app>/` and each has `models.py`, `services.py`, `selectors.py`, `admin.py`, `migrations/`. Backend translations: `backend/locale/`.
 - Front end: `frontend/src/` with `main.tsx`, `App.tsx`, `api/` (hand-written API code so far), and translations in `frontend/src/i18n/uk.json` (default) and `en.json`, wired in `i18n/index.ts`.
-- Local stack: `compose.yaml` at the repo root (project `tsekh-dev`). Production Compose files go in `deploy/` (Day 3).
+- Local stack: `compose.yaml` at the repo root (project `tsekh-dev`). Production stack: `deploy/compose.prod.yaml`, which lives in `/opt/tsekh` on the server.
 - Generated API client folder: **TBD** (not created yet).
 
 ## Rules that must not be broken
@@ -90,7 +120,8 @@ Still **TBD**: front-end test runner.
 ## CI/CD
 
 - Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (not built yet), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
-- Merge to `main`: build and push images to GHCR, Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
+- Merge to `main`, working now: `publish-images.yml` builds both images and pushes `tsekh-backend` and `tsekh-frontend` to GHCR, tagged with the full commit SHA.
+- Merge to `main`, planned for Day 4: Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
 
 ## Before you finish a change
 

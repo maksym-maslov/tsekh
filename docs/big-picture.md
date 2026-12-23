@@ -2,7 +2,7 @@
 
 Maksym · 21 Dec 2026
 
-> Converted to Markdown from the Claude Doc [Tsekh: big-picture plan](https://claude.ai/artifact/LZJvWco8BsXbi1s4Ev3Tvu). The detailed plan for the first version is [v0.1-plan.md](v0.1-plan.md).
+> This file is the source of truth. It began as a Claude Doc, which is no longer updated. The detailed plan for the first version is [v0.1-plan.md](v0.1-plan.md).
 
 ## Purpose and goals
 
@@ -143,7 +143,7 @@ Domain: `tsekh.app` was chosen on 21 Dec 2026 (`tsekh.dev` is taken). Subdomains
 
 ### Publishing the repository
 
-Recommendation: make the repository public, either from day one or at the v0.1 release. Your history, CI runs and pull requests are the strongest evidence of your skills, and a reviewer can only see them in a public repo. If you make it public later, the full history still shows.
+Decided: the repository is public from day 1. The history, CI runs and pull requests are the strongest evidence of skill, and a reviewer can only see them in a public repo.
 
 | Public | Private |
 |---|---|

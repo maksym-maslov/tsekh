@@ -68,7 +68,7 @@ It prints PASS, FAIL or SKIP per check and exits 1 on any FAIL. Without argument
 
 ### What passes when
 
-After M2 (server access: the whole of [server-setup.md](server-setup.md) done by hand over SSH), these pass with no DNS at all:
+Once the whole of [server-setup.md](server-setup.md) is done, these pass with no DNS at all:
 
 - root SSH login refused
 - password login refused
@@ -82,9 +82,9 @@ After M2 (server access: the whole of [server-setup.md](server-setup.md) done by
 - Docker log options set
 - time zone Europe/Kyiv
 
-Two results are not final after M2:
+Two results are not final at that point:
 
 - Ports 80 and 443 show SKIP until the production Compose stack (Nginx) runs, because ufw allows them but nothing listens.
-- The `office.<DOMAIN> resolves to <SERVER_IP>` check needs the DNS record from step 2 (and the `DOMAIN` argument). It is SKIP without the argument and FAIL until the record has propagated. It does not depend on M3.
+- The `office.<DOMAIN> resolves to <SERVER_IP>` check needs the DNS record from step 2 (and the `DOMAIN` argument). It is SKIP without the argument and FAIL until the record has propagated.
 
-M3 (GitHub branch protection, secret scanning and push protection) is set in the GitHub web UI and cannot be checked by this script.
+The script does not check the GitHub settings (branch protection, secret scanning and push protection). Those are set in the GitHub web UI.

@@ -2,7 +2,10 @@
 
 Back office for a fictional dumpling and bakery producer, «Цех смаку». Solo portfolio project: Django, React, PostgreSQL, Docker, CI/CD on one VPS. All data is fictional.
 
-Plans: [big picture](docs/big-picture.md) and [v0.1](docs/v0.1-plan.md).
+Live: https://office.tsekh.app (an empty app for now; v0.1 is in progress).
+
+- Plans: [big picture](docs/big-picture.md), [v0.1](docs/v0.1-plan.md) and [day by day](docs/days/README.md)
+- Operations: [runbook](docs/runbook/README.md) and [deploy/](deploy/README.md)
 
 ## Run locally
 
