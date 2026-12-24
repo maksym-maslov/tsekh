@@ -10,7 +10,7 @@
 
 Each task is one branch and one PR, merged before the next starts. The scripts come before the workflow, so each piece is proven by hand first.
 
-- [ ] **1. Trivy scan** · `day4/trivy-scan` · Maksym
+- [x] **1. Trivy scan** · `day4/trivy-scan` · Maksym
   Done when: the current images pass, an image with a known critical finding stops the workflow, and a failed scan cannot lead to a deploy.
 - [ ] **2. Deploy script** · `day4/deploy-script` · Maksym
   On the server, takes a commit SHA: pull, migrate in a one-off container, start, poll `/readyz` for 60 s.
@@ -50,3 +50,4 @@ Break-it drills come after task 6. Backups, Sentry and UptimeRobot stay on day 5
 
 - Task 1: build, scan, then push; ignore criticals that have no fix yet.
 - The first scan found that `nginx-unprivileged:1.30` was last built on 19 Oct with a fixable critical and Nginx 1.30.6, which has known holes that Trivy does not report on Debian. `fix/frontend-base-cve` moves to the official `nginx:1.30` and sets up UID 101 in our Dockerfile. It must be merged before the scan.
+- Task 1 proof: with the old base image, the frontend scan failed and its push was skipped, while the backend was published ([red run](https://github.com/maksym-maslov/tsekh/actions/runs/51559957197)). So GHCR can hold half a release, and the deploy must need both jobs and pull both images first (tasks 2 and 4).
