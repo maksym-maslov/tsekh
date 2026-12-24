@@ -2,7 +2,7 @@ name: Publish images
 
 on:
   push:
-    branches: [main]
+    branches: [main, day4/trivy-scan]
 
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
           - service: frontend
             context: frontend
             target: prod
+    env:
+      IMAGE: ghcr.io/maksym-maslov/tsekh-${{ matrix.service }}:${{ github.sha }}
     permissions:
       contents: read
       packages: write
@@ -36,11 +38,23 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
-          push: true
+          push: false
+          load: true
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
-          tags: ghcr.io/maksym-maslov/tsekh-${{ matrix.service }}:${{ github.sha }}
+          tags: ${{ env.IMAGE }}
+      - name: Scan the images
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          image-ref: ${{ env.IMAGE }}
+      - name: Push images to GHCR
+        run: docker push ${{ env.IMAGE }}
