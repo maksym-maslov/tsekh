@@ -20,9 +20,9 @@ FROM deps AS build
 COPY . .
 RUN pnpm build
 
-FROM nginx:1.30 AS prod
-RUN sed -i 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
-    && grep -q '^pid /tmp/nginx.pid' /etc/nginx/nginx.conf \
-    && chown 101:101 /etc/nginx/conf.d /var/cache/nginx
+FROM nginxinc/nginx-unprivileged:1.30 AS prod
+# RUN sed -i 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+#    && grep -q '^pid /tmp/nginx.pid' /etc/nginx/nginx.conf \
+#    && chown 101:101 /etc/nginx/conf.d /var/cache/nginx
 USER 101
 COPY --from=build /app/dist/ /usr/share/nginx/html/
