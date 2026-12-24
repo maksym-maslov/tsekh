@@ -45,3 +45,8 @@ Each task is one branch and one PR, merged before the next starts. The scripts c
 - `deploy` is in the `docker` group, so the CI key is effectively root on the server.
 
 Break-it drills come after task 6. Backups, Sentry and UptimeRobot stay on day 5.
+
+### Decisions made
+
+- Task 1: build, scan, then push; ignore criticals that have no fix yet.
+- The first scan found that `nginx-unprivileged:1.30` was last built on 19 Oct with a fixable critical and Nginx 1.30.6, which has known holes that Trivy does not report on Debian. `fix/frontend-base-cve` moves to the official `nginx:1.30` and sets up UID 101 in our Dockerfile. It must be merged before the scan.
