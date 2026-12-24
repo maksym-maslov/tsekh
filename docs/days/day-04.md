@@ -1,0 +1,47 @@
+# Day 4: scan, deploy, roll back
+
+**Goal:** a merge to `main` reaches production by itself, and a bad release puts the previous one back and says so in Telegram.
+
+**Done when:** a merge is live in under 10 minutes; a broken build rolls itself back.
+
+**Starting point:** day 3 is merged, `main` is clean and green, and `/readyz` in production answers 200. Images are pushed to GHCR without a scan. There is no GitHub Environment yet, and deploys are manual.
+
+## Tasks
+
+Each task is one branch and one PR, merged before the next starts. The scripts come before the workflow, so each piece is proven by hand first.
+
+- [ ] **1. Trivy scan** · `day4/trivy-scan` · Maksym
+  Done when: the current images pass, an image with a known critical finding stops the workflow, and a failed scan cannot lead to a deploy.
+- [ ] **2. Deploy script** · `day4/deploy-script` · Maksym
+  On the server, takes a commit SHA: pull, migrate in a one-off container, start, poll `/readyz` for 60 s.
+  Done when: run by hand, it deploys a chosen SHA, and exits non-zero if the pull, migration or readiness check fails.
+- [ ] **3. Automatic rollback** · `day4/rollback` · Maksym
+  Needs: task 2 merged
+  Done when: in a separate Compose project on the laptop, a release that never becomes ready ends with the previous SHA running and a non-zero exit.
+- [ ] **4. Deploy job** · `day4/deploy-job` · Maksym
+  Needs: tasks 1 and 3 merged. Uses the `production` environment, a new SSH key only for CI, a pinned host key, and one deploy at a time.
+  Done when: a merge is live in under 10 minutes with no manual step.
+- [ ] **5. Telegram notice** · `day4/telegram-notice` · Maksym
+  Needs: task 4 merged
+  Done when: a failed deploy sends a message with the SHA and a link to the run, and no token appears in the logs.
+- [ ] **6. Deploy runbook** · `day4/deploy-runbook` · Claude drafts, Maksym approves
+  Covers normal deploy, manual rollback, key rotation and failure symptoms. Also updates `CLAUDE.md`, the deploy README and the plan's status line.
+  Done when: Maksym has done a manual rollback from the runbook alone, and both "Done when" checks for the day are recorded.
+
+## Notes
+
+### Open decisions
+
+- Task 1: scan before the push or after it, and what to do with criticals that have no fix yet.
+- Task 2: where the current and previous SHA are kept, given that `.env` holds `IMAGE_TAG` next to the secrets.
+- Task 4: how the job connects to the publish workflow, and how files reach `/opt/tsekh`.
+- Task 4: how to prove rollback in production: merge a deliberately broken commit and revert it, or start a manual run with a broken image.
+
+### Traps to test for
+
+- `/readyz` does not say which version answered, so an old container can make a failed deploy look good. It also says nothing about `worker` and `scheduler`.
+- Nginx files are bind-mounted: changing them does not recreate the container, and rolling back only the image tag does not restore them or the Compose file.
+- Rollback leaves the new migrations in place, so the previous release must work with the new schema.
+- `deploy` is in the `docker` group, so the CI key is effectively root on the server.
+
+Break-it drills come after task 6. Backups, Sentry and UptimeRobot stay on day 5.
