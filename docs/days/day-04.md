@@ -15,7 +15,7 @@ Each task is one branch and one PR, merged before the next starts. The scripts c
 - [x] **2. Deploy script** · `day4/deploy-script` · Maksym
   On the server, takes a commit SHA: pull, migrate in a one-off container, start, poll `/readyz` for 60 s.
   Done when: run by hand, it deploys a chosen SHA, and exits non-zero if the pull, migration or readiness check fails.
-- [ ] **3. Automatic rollback** · `day4/rollback` · Maksym
+- [x] **3. Automatic rollback** · `day4/rollback` · Maksym
   Needs: task 2 merged
   Done when: in a separate Compose project on the laptop, a release that never becomes ready ends with the previous SHA running and a non-zero exit.
 - [ ] **4. Deploy job** · `day4/deploy-job` · Maksym
@@ -54,3 +54,7 @@ Break-it drills come after task 6. Backups, Sentry and UptimeRobot stay on day 5
 - Task 2: the current and previous SHA live in `.env` as `IMAGE_TAG` and `PREVIOUS_IMAGE_TAG`. The script writes them last, so `.env` always names the last release that passed every check, and a repeated deploy keeps the previous SHA.
 - Task 2: the script polls `/readyz` through Nginx, then checks the image, state and restart count of `api`, `nginx`, `worker` and `scheduler`.
 - Task 2 proof: on the laptop, a missing image, a failed migration, a stopped Redis, a crashing `worker` and an old image each gave a non-zero exit. On the server, the script moved production from `a5474ca` to `dc4231d`, which also brought in the official Nginx image. After a failure past `up`, the new containers keep running until task 3 adds the rollback.
+- Task 3: an `EXIT` trap in `deploy.sh` starts the rollback, because `ERR` does not fire on the script's own `exit 1`. It is on only between `up` and the end of the checks, so a failed pull or migration leaves the running app containers alone.
+- Task 3: the rollback target is `IMAGE_TAG` from `.env`, the last release that passed every check. `PREVIOUS_IMAGE_TAG` is for a manual rollback. A failed deploy of the SHA already in `.env` does not roll back, because there is no other release to go back to.
+- Task 3: the rollback runs the same full checks as a deploy, and every failed deploy exits non-zero, rolled back or not.
+- Task 3 proof, on the laptop: with Redis stopped, and with a `worker` that crashed only in the new release, the old SHA came back, `.env` did not change and the exit was 1. With `/readyz` unreachable, the rollback failed too and the script stopped with 1, without a loop. A missing image exited 1 with no rollback.
