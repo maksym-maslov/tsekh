@@ -21,10 +21,10 @@ Each task is one branch and one PR, merged before the next starts. The scripts c
 - [x] **4. Deploy job** · `day4/deploy-job` · Maksym
   Needs: tasks 1 and 3 merged. Uses the `production` environment, a new SSH key only for CI, a pinned host key, and one deploy at a time.
   Done when: a merge is live in under 10 minutes with no manual step.
-- [ ] **5. Telegram notice** · `day4/telegram-notice` · Maksym
+- [x] **5. Telegram notice** · `day4/telegram-notice` · Maksym
   Needs: task 4 merged
   Done when: a failed deploy sends a message with the SHA and a link to the run, and no token appears in the logs.
-- [ ] **6. Deploy runbook** · `day4/deploy-runbook` · Claude drafts, Maksym approves
+- [x] **6. Deploy runbook** · `day4/deploy-runbook` · Claude drafts, Maksym approves
   Covers normal deploy, manual rollback, key rotation and failure symptoms. Also updates `CLAUDE.md`, the deploy README and the plan's status line.
   Done when: Maksym has done a manual rollback from the runbook alone, and both "Done when" checks for the day are recorded.
 
@@ -66,4 +66,8 @@ Break-it drills come after task 6. Backups, Sentry and UptimeRobot stay on day 5
 - Task 4 proof: the merge of #24 went live by itself in 1 min 50 s, from the push to the end of the deploy job, and moved production from `646b19c` to `0fa8e3d` ([run](https://github.com/maksym-maslov/tsekh/actions/runs/51943662708)).
 - Task 5: `notify` is a separate job, so it also reports a failed build or scan, when `deploy` never starts. It runs whenever `publish` or `deploy` ends in anything but `success`, because GitHub cancels a job that times out and `failure()` may not cover that.
 - Task 5: the message is sent with `curl` to a private chat. The bot token and chat ID are in their own environment, `alerts`, which accepts only `main`, so notices do not show up as production deploys. Telegram's answer is thrown away, because it holds personal details and the logs are public.
-- Task 5: a test message from the laptop arrived, and a wrong token gave exit code 22. The task is ticked once a failed release has sent its message.
+- Task 5: a test message from the laptop arrived, and a wrong token gave exit code 22.
+- Tasks 3 and 5, proof in production: #26 replaced the image's `celery` command with `false`. The container check found `worker` restarting 10 seconds after its start, `ae82153` was running and checked again 12 seconds later, and `.env` did not change. Telegram got the SHA and the link ([run](https://github.com/maksym-maslov/tsekh/actions/runs/51959236883)). The revert, #27, deployed by itself.
+- Task 6 proof: Maksym followed "Manual rollback" in the runbook on the server and then returned to the current release. Both runs exited 0, and production ended on `0d48fbc` with `ae82153` as the previous release.
+- Day 4 is done: a merge was live in 1 min 50 s (#24), and a broken build rolled itself back (#26).
+- Left for a small `fix/` task before day 5: check the Nginx config before `up`, because a bad one would break the old release too.

@@ -63,7 +63,7 @@ deploy/      compose.prod.yaml, nginx/, server/ (server config), scripts/
 docs/        big-picture.md, v0.1-plan.md
 docs/days/   one plan per working day, with a task checklist
 docs/adr/    one short ADR per key decision (8 in v0.1)
-docs/runbook/  server setup, DNS, TLS; deploy (Day 4), backup and restore (Day 5)
+docs/runbook/  server setup, DNS, TLS, deploy and rollback; backup and restore (Day 5)
 ```
 
 Paths inside `backend/` and `frontend/`:
@@ -119,8 +119,8 @@ Run everything from the repository root unless a row says otherwise. `make help`
 ## CI/CD
 
 - Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (Day 10), Vitest (Day 11), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
-- Merge to `main`, working now: `publish-images.yml` builds both images and pushes `tsekh-backend` and `tsekh-frontend` to GHCR, tagged with the full commit SHA.
-- Merge to `main`, planned for Day 4: Trivy scan (stop on critical), deploy via the `production` environment, run migrations, poll `/readyz` for 60 s, roll back to the previous SHA and alert Telegram on failure. One deploy at a time.
+- Merge to `main`: `publish-images.yml` builds both images, scans them with Trivy (stops on criticals that have a fix) and pushes `tsekh-backend` and `tsekh-frontend` to GHCR, tagged with the full commit SHA. Its `deploy` job then copies `compose.prod.yaml`, `nginx/` and `deploy.sh` to `/opt/tsekh` and runs `deploy.sh <SHA>`: pull, migrate, start, poll `/readyz` for 60 s, check the four app services. If the start or the checks fail, the script starts the last good SHA again. If any job fails, `notify` sends a Telegram message. One deploy at a time.
+- A rollback restores images only, not migrations, the Compose file or `nginx/`. Secrets are in two GitHub environments that accept only `main`: `production` (CI SSH key, pinned host key) and `alerts` (Telegram). Steps: [docs/runbook/deploy.md](docs/runbook/deploy.md).
 
 ## Before you finish a change
 

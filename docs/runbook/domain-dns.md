@@ -19,11 +19,18 @@ At the registrar's (or DNS host's) panel for `<DOMAIN>`:
 | Type | Name | Value | TTL |
 |---|---|---|---|
 | A | `office` | `<SERVER_IP>` | 300 |
-| AAAA | `office` | `<SERVER_IPV6>` (only if the server has IPv6 and Nginx listens on it) | 300 |
+| AAAA | `office` | `<SERVER_IPV6>` (only if the server answers on IPv6) | 300 |
 
 Why 300 seconds: a wrong value then disappears from caches within five minutes. Once `dig` shows the right answer and HTTPS works, raise the TTL to 3600.
 
-Do not add an AAAA record unless the server really answers on IPv6 (ufw already allows 80 and 443 for IPv6). A dead AAAA breaks the site for visitors and certificate checks that prefer IPv6.
+Do not add an AAAA record unless the server really answers on IPv6 (ufw already allows 80 and 443 for IPv6). A dead AAAA breaks the site for visitors and certificate checks that prefer IPv6. Nginx listens only on IPv4 inside its container; Docker accepts the IPv6 connections and passes them on.
+
+Test the AAAA record from a network with working IPv6, for example a phone hotspot:
+```bash
+curl -6 -s -m 10 -o /dev/null -w '%{http_code}\n' https://www.google.com
+curl -6 -s -m 10 -o /dev/null -w '%{http_code}\n' https://office.<DOMAIN>/readyz
+```
+Expected: `200` twice, once the stack runs. If Google fails, your own network has no working IPv6, and the test says nothing about the server.
 
 If the DNS host is Cloudflare, set the record to "DNS only" (grey cloud). No proxy is planned, and certbot must reach the server directly.
 
