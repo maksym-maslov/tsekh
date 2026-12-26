@@ -90,3 +90,18 @@ jobs:
           ssh -4 -i ~/.ssh/deploy_ssh_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
           -o UserKnownHostsFile=~/.ssh/deploy_known_hosts \
           -p 2222 deploy@office.tsekh.app 'bash /opt/tsekh/scripts/deploy.sh ${{ github.sha }}'
+
+  notify:
+    needs: [publish, deploy]
+    if: always() && (needs.publish.result != 'success' || needs.deploy.result != 'success')
+    runs-on: ubuntu-latest
+    environment: alerts
+    timeout-minutes: 1
+    steps:
+      - name: Send a failure message to the Telegram bot
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -fsS -o /dev/null --data-urlencode "chat_id=$TG_CHAT_ID" \
+          --data-urlencode "text=The release failed, SHA: $GITHUB_SHA, link: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "https://api.telegram.org/bot$TG_TOKEN/sendMessage"
