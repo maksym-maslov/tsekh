@@ -16,7 +16,7 @@ Placeholders: `<SERVER_IP>`, `<SHA>` (full 40-character commit SHA), `<RUN_ID>` 
 Merge a pull request to `main`. The `Publish images` workflow does the rest:
 
 1. `publish` builds both images, scans them with Trivy and pushes them to GHCR.
-2. `deploy` copies `compose.prod.yaml`, `nginx/` and `deploy.sh` to `/opt/tsekh`, then runs `deploy.sh <SHA>`: pull, migrate, start, check.
+2. `deploy` copies `compose.prod.yaml`, `nginx/` and `deploy.sh` to `/opt/tsekh`, then runs `deploy.sh <SHA>`: pull, check the Nginx config, migrate, start, check.
 3. `notify` sends a Telegram message if either job did not succeed. After a good release it is skipped.
 
 Watch it (on your computer):
@@ -36,14 +36,14 @@ If the start or the checks fail, `deploy.sh` starts the last good SHA again, che
 
 | What failed | What happens |
 |---|---|
-| Pull or migration | No rollback needed: the running app containers were not touched |
+| Pull, Nginx config check or migration | No rollback needed: the running app containers were not touched |
 | Start, `/readyz`, or a crashing service | Rollback to `IMAGE_TAG` from `.env` |
 | Any check, when the SHA is already the one in `.env` | No rollback: there is no other release to go back to |
 
 It does **not** restore:
 
 - **Database migrations.** They stay, so the previous release must work with the new schema.
-- **`compose.prod.yaml` and `nginx/`.** The old images start with the new files, so a bad Nginx config breaks the old release too.
+- **`compose.prod.yaml` and `nginx/`.** The old images start with the new files. The check before `migrate` stops a config that Nginx rejects, but not a valid config with a wrong rule.
 
 ## Manual rollback
 
@@ -119,6 +119,7 @@ gh run view <RUN_ID> --log-failed
 | `Host key verification failed` | The server's key is not the pinned one | Do not switch the check off. After a rebuild, see [New server](#new-server). Otherwise, find out why the key changed |
 | `Permission denied (publickey)` | The server does not accept the CI key | Check `authorized_keys` and the `DEPLOY_SSH_KEY` secret |
 | `not found` during the pull | GHCR has no image with this SHA | Check that both `publish` jobs passed |
+| `Nginx config test failed` | Usually a bad file in `nginx/`; the lines above it name the file and line. The old release still runs, but the bad files are on the server, and an Nginx restart would take the site down | Put the old files back now: follow [If the Compose file or `nginx/` is the bad part](#if-the-compose-file-or-nginx-is-the-bad-part) with the `IMAGE_TAG` SHA from `.env`, but skip the restart. Then fix the config in a new pull request |
 | An error during `migrate` | The migration failed; the old release still runs | Fix the migration in a new pull request |
 | `/readyz did not answer 200 in 60 s` | `api`, `nginx`, Postgres or Redis is not healthy | Read the container logs, below |
 | `worker is restarting`, or another service | It crashes after it starts | Read its log, below |

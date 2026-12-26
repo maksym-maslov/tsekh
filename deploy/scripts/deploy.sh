@@ -18,8 +18,13 @@ export IMAGE_TAG="$new_image_tag"
 old_image_tag=$(grep '^IMAGE_TAG=' .env | cut -d= -f2)
 
 docker compose -f compose.prod.yaml pull api nginx
-docker compose -f compose.prod.yaml run --rm -T api python manage.py migrate --noinput
 
+if ! docker compose -f compose.prod.yaml run --rm -T nginx nginx -t ; then
+  echo "Nginx config test failed" >&2
+  exit 1
+fi
+
+docker compose -f compose.prod.yaml run --rm -T api python manage.py migrate --noinput
 
 full_check() {
   url=https://office.tsekh.app/readyz
