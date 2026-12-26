@@ -32,6 +32,7 @@ ENV DJANGO_SETTINGS_MODULE=config.settings.prod
 RUN DJANGO_SECRET_KEY=temp \
     DATABASE_URL=postgres://temp:temp@postgres:5432/temp \
     python manage.py collectstatic --noinput
+RUN ln -sf /bin/false /opt/venv/bin/celery
 USER app
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
