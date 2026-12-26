@@ -57,4 +57,36 @@ jobs:
           exit-code: "1"
           image-ref: ${{ env.IMAGE }}
       - name: Push images to GHCR
-        run: docker push $IMAGE
+        run: docker push "$IMAGE"
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Write a key files
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_ssh_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/deploy_known_hosts
+      - name: Copy files
+        run: |
+          scp -4 -i ~/.ssh/deploy_ssh_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile=~/.ssh/deploy_known_hosts \
+          -P 2222 -r deploy/compose.prod.yaml deploy/nginx deploy@office.tsekh.app:/opt/tsekh/
+      - name: Copy the deploy script
+        run: |
+          scp -4 -i ~/.ssh/deploy_ssh_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile=~/.ssh/deploy_known_hosts \
+          -P 2222 -r deploy/scripts/deploy.sh deploy@office.tsekh.app:/opt/tsekh/scripts
+      - name: Run the deploy script
+        run: |
+          ssh -4 -i ~/.ssh/deploy_ssh_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile=~/.ssh/deploy_known_hosts \
+          -p 2222 deploy@office.tsekh.app 'bash /opt/tsekh/scripts/deploy.sh ${{ github.sha }}'
