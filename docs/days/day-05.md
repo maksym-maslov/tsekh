@@ -1,0 +1,43 @@
+# Day 5: backups, alerts, first restore, ADRs
+
+**Goal:** production is backed up offsite every night, a restore is proven, downtime, errors and a missed backup reach Telegram, and the first four decisions are written down.
+
+**Done when:** The restored data matches; stopping `api` sends a Telegram alert.
+
+**Starting point:** days 1 to 4 are done and `main` is clean. There is no backup, uptime check or error tracking yet.
+
+## Tasks
+
+Each task is one branch and one PR, merged before the next starts.
+
+- [ ] **1. Backup container** · `day5/backup` · Maksym
+  `pg_dump -Fc` into a restic repository on Cloudflare R2, keeping 7 daily, 4 weekly and 3 monthly. CI builds and ships it.
+  Done when: a manual run on the server creates a snapshot, and a run with a wrong password exits non-zero.
+- [ ] **2. Nightly schedule and healthchecks.io** · `day5/backup-schedule` · Maksym
+  Needs: task 1 merged. Runs at 03:00 Kyiv time.
+  Done when: a scheduled run pings, and a failed or missed run reaches Telegram.
+- [ ] **3. First restore and runbook** · `day5/restore` · Maksym restores, Claude drafts the runbook
+  Needs: task 2 merged. Create a few rows first, because production is nearly empty.
+  Done when: row counts and sample rows match in a scratch database, and the steps are in the runbook.
+- [ ] **4. UptimeRobot** · `day5/uptime` · Maksym
+  Checks `/healthz` every 5 minutes. The PR holds the runbook notes.
+  Done when: stopping `api` sends a Telegram alert, and starting it sends a recovery.
+- [ ] **5. Sentry** · `day5/sentry` · Claude (Django and React), Maksym (DSNs, release build argument, Nginx CSP)
+  Done when: a test error from each arrives in Sentry, tagged with the commit SHA.
+- [ ] **6. ADRs 1 to 4** · `day5/adrs` · Claude drafts, Maksym approves
+  Modular monolith, service layer, stock ledger, audit log. Also updates the status line in the v0.1 plan.
+  Done when: four files are in `docs/adr/`, and both "Done when" checks for the day are recorded.
+
+## Notes
+
+### Open decisions
+
+- Task 1: where the backup image is built, and where the restic password is kept off the server.
+- Task 2: what starts the nightly run.
+
+### Traps to test for
+
+- The deploy job copies only `compose.prod.yaml`, `nginx/` and `deploy.sh`, and `deploy.sh` pulls only `api` and `nginx`. A new image or file does not reach the server by itself.
+- The current Content Security Policy blocks the browser from sending errors to Sentry.
+- Check that the UptimeRobot free plan still includes Telegram.
+- Keys and passwords never go into Git or chat.
