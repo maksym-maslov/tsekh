@@ -10,7 +10,7 @@
 
 Each task is one branch and one PR, merged before the next starts.
 
-- [ ] **1. Backup container** · `day5/backup` · Maksym
+- [x] **1. Backup container** · `day5/backup` · Maksym
   `pg_dump -Fc` into a restic repository on Cloudflare R2, keeping 7 daily, 4 weekly and 3 monthly. CI builds and ships it.
   Done when: a manual run on the server creates a snapshot, and a run with a wrong password exits non-zero.
 - [ ] **2. Nightly schedule and healthchecks.io** · `day5/backup-schedule` · Maksym
@@ -30,10 +30,6 @@ Each task is one branch and one PR, merged before the next starts.
 
 ## Notes
 
-### Open decisions
-
-- Task 2: what starts the nightly run.
-
 ### Traps to test for
 
 - The deploy job copies only `compose.prod.yaml`, `nginx/` and `deploy.sh`, and `deploy.sh` pulls only `api` and `nginx`. A new image or file does not reach the server by itself.
@@ -48,4 +44,8 @@ Each task is one branch and one PR, merged before the next starts.
 - Task 1: the restic password is in the server's `.env` and in Maksym's password manager. Creating the repository is a manual step, so a wrong address cannot start a new, empty one.
 - Task 1: snapshots use a fixed host name, because `forget` groups by host and every run is a new container.
 - Task 1: `gosu` from `postgres:17` had a fixable critical and is not used, so the image removes it.
-- Task 1 proof, on the laptop: a good run gave a readable dump, a half dump gave code 1 and no snapshot, a wrong password failed, and three runs left one snapshot. A run against R2 passed too. The run on the server comes after the merge, so the task is ticked then.
+- Task 1 proof, on the laptop: a good run gave a readable dump, a half dump gave code 1 and no snapshot, a wrong password failed, and three runs left one snapshot. A run against R2 passed too.
+- Task 1 proof, on the server: the first run saved a readable snapshot in the `prod` folder of the bucket, and a wrong password exited non-zero.
+- Task 2: a systemd timer starts the backup at 03:00, like the certificate renewal. The unit files are installed by hand, because the deploy does not copy them. There is no random delay: it would use up the 30-minute grace time and could reach the demo reset at 03:30.
+- Task 2: `backup.sh` pings healthchecks.io on success and `/fail` on failure, from an `EXIT` trap that is set before the other checks. If the container cannot start, no ping arrives, and the alert comes after the grace time. A failed ping does not change the exit code.
+- Task 2 proof, on the laptop: a good run, a wrong password, an empty password and an unreachable ping address each gave the right ping and exit code. The scheduled run on the server comes after the merge, so the task is ticked then.
