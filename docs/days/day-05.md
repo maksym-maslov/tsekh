@@ -32,7 +32,6 @@ Each task is one branch and one PR, merged before the next starts.
 
 ### Open decisions
 
-- Task 1: where the backup image is built, and where the restic password is kept off the server.
 - Task 2: what starts the nightly run.
 
 ### Traps to test for
@@ -41,3 +40,12 @@ Each task is one branch and one PR, merged before the next starts.
 - The current Content Security Policy blocks the browser from sending errors to Sentry.
 - Check that the UptimeRobot free plan still includes Telegram.
 - Keys and passwords never go into Git or chat.
+
+### Decisions made
+
+- Task 1: the image is the third entry in the `publish-images.yml` matrix, so it gets the same scan and SHA tag. A critical finding in it also stops app releases.
+- Task 1: restic starts `pg_dump` itself (`--stdin-from-command`). With a pipe, a dump that died halfway was still saved as a snapshot, even with `pipefail`.
+- Task 1: the restic password is in the server's `.env` and in Maksym's password manager. Creating the repository is a manual step, so a wrong address cannot start a new, empty one.
+- Task 1: snapshots use a fixed host name, because `forget` groups by host and every run is a new container.
+- Task 1: `gosu` from `postgres:17` had a fixable critical and is not used, so the image removes it.
+- Task 1 proof, on the laptop: a good run gave a readable dump, a half dump gave code 1 and no snapshot, a wrong password failed, and three runs left one snapshot. A run against R2 passed too. The run on the server comes after the merge, so the task is ticked then.

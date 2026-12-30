@@ -25,6 +25,9 @@ jobs:
           - service: frontend
             context: frontend
             target: prod
+          - service: backup
+            context: deploy/backup
+            target: prod
     env:
       IMAGE: ghcr.io/maksym-maslov/tsekh-${{ matrix.service }}:${{ github.sha }}
     permissions:
