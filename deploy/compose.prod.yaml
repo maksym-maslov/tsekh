@@ -88,6 +88,7 @@ services:
       PGUSER: tsekh
       PGDATABASE: tsekh
       RESTIC_HOST: tsekh
+      HEALTHCHECKS_URL: ${HEALTHCHECKS_URL:?set in .env}
     depends_on:
       postgres:
         condition: service_healthy
