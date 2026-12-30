@@ -75,6 +75,22 @@ services:
       - letsencrypt:/etc/letsencrypt
       - certbot-webroot:/var/www/certbot
 
+  backup:
+    image: ghcr.io/maksym-maslov/tsekh-backup:${IMAGE_TAG:?set in .env}
+    profiles: ["tools"]
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?set in .env}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?set in .env}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set in .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      PGHOST: postgres
+      PGUSER: tsekh
+      PGDATABASE: tsekh
+      RESTIC_HOST: tsekh
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:
