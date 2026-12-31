@@ -1,8 +1,8 @@
 # Day 5: backups, alerts, first restore, ADRs
 
-**Goal:** production is backed up offsite every night, a restore is proven, downtime, errors and a missed backup reach Telegram, and the first four decisions are written down.
+**Goal:** production is backed up offsite every night, a restore is proven, downtime, errors and a missed backup reach Telegram or email, and the first four decisions are written down.
 
-**Done when:** The restored data matches; stopping `api` sends a Telegram alert.
+**Done when:** The restored data matches; stopping `api` sends an email alert.
 
 **Starting point:** days 1 to 4 are done and `main` is clean. There is no backup, uptime check or error tracking yet.
 
@@ -19,9 +19,9 @@ Each task is one branch and one PR, merged before the next starts.
 - [x] **3. First restore and runbook** · `day5/restore` · Maksym restores, Claude drafts the runbook
   Needs: task 2 merged. Create a few rows first, because production is nearly empty.
   Done when: row counts and sample rows match in a scratch database, and the steps are in the runbook.
-- [ ] **4. UptimeRobot** · `day5/uptime` · Maksym
+- [x] **4. UptimeRobot** · `day5/uptime` · Maksym
   Checks `/healthz` every 5 minutes. The PR holds the runbook notes.
-  Done when: stopping `api` sends a Telegram alert, and starting it sends a recovery.
+  Done when: stopping `api` sends an email alert, and starting it sends a recovery.
 - [ ] **5. Sentry** · `day5/sentry` · Claude (Django and React), Maksym (DSNs, release build argument, Nginx CSP)
   Done when: a test error from each arrives in Sentry, tagged with the commit SHA.
 - [ ] **6. ADRs 1 to 4** · `day5/adrs` · Claude drafts, Maksym approves
@@ -34,7 +34,6 @@ Each task is one branch and one PR, merged before the next starts.
 
 - The deploy job copies only `compose.prod.yaml`, `nginx/` and `deploy.sh`, and `deploy.sh` pulls only `api` and `nginx`. A new image or file does not reach the server by itself.
 - The current Content Security Policy blocks the browser from sending errors to Sentry.
-- Check that the UptimeRobot free plan still includes Telegram.
 - Keys and passwords never go into Git or chat.
 
 ### Decisions made
@@ -53,3 +52,6 @@ Each task is one branch and one PR, merged before the next starts.
 - Task 3: the restore goes into a second database in the production Postgres, streamed from restic. `compare-db.sh` compares the row count and a checksum of every table.
 - Task 3 proof: the 03:00 snapshot was restored in 3 seconds, and all 10 tables matched, including three test users with Ukrainian names. This is the day's first "Done when" check.
 - Task 3: the runbook also covers damaged data and a lost server. Claude rehearsed the database steps of both on the laptop; they have not been tried on the server.
+- Task 4: the UptimeRobot free plan has no Telegram, so downtime alerts go to email. The plan is changed to match. Backups and failed deploys still go to Telegram.
+- Task 4: the monitor checks the HTTP status of `/healthz`, so it alerts only when the site is really down. A dead Postgres or Redis goes unnoticed until the v0.2 monitoring.
+- Task 4 proof: with `api` stopped, `/healthz` answered 502 while the start page still answered 200. The "down" email came at 21:20 and the "up" email at 21:25. This is the day's second "Done when" check.
