@@ -13,10 +13,10 @@ Each task is one branch and one PR, merged before the next starts.
 - [x] **1. Backup container** · `day5/backup` · Maksym
   `pg_dump -Fc` into a restic repository on Cloudflare R2, keeping 7 daily, 4 weekly and 3 monthly. CI builds and ships it.
   Done when: a manual run on the server creates a snapshot, and a run with a wrong password exits non-zero.
-- [ ] **2. Nightly schedule and healthchecks.io** · `day5/backup-schedule` · Maksym
+- [x] **2. Nightly schedule and healthchecks.io** · `day5/backup-schedule` · Maksym
   Needs: task 1 merged. Runs at 03:00 Kyiv time.
   Done when: a scheduled run pings, and a failed or missed run reaches Telegram.
-- [ ] **3. First restore and runbook** · `day5/restore` · Maksym restores, Claude drafts the runbook
+- [x] **3. First restore and runbook** · `day5/restore` · Maksym restores, Claude drafts the runbook
   Needs: task 2 merged. Create a few rows first, because production is nearly empty.
   Done when: row counts and sample rows match in a scratch database, and the steps are in the runbook.
 - [ ] **4. UptimeRobot** · `day5/uptime` · Maksym
@@ -48,4 +48,8 @@ Each task is one branch and one PR, merged before the next starts.
 - Task 1 proof, on the server: the first run saved a readable snapshot in the `prod` folder of the bucket, and a wrong password exited non-zero.
 - Task 2: a systemd timer starts the backup at 03:00, like the certificate renewal. The unit files are installed by hand, because the deploy does not copy them. There is no random delay: it would use up the 30-minute grace time and could reach the demo reset at 03:30.
 - Task 2: `backup.sh` pings healthchecks.io on success and `/fail` on failure, from an `EXIT` trap that is set before the other checks. If the container cannot start, no ping arrives, and the alert comes after the grace time. A failed ping does not change the exit code.
-- Task 2 proof, on the laptop: a good run, a wrong password, an empty password and an unreachable ping address each gave the right ping and exit code. The scheduled run on the server comes after the merge, so the task is ticked then.
+- Task 2 proof, on the laptop: a good run, a wrong password, an empty password and an unreachable ping address each gave the right ping and exit code.
+- Task 2 proof, on the server: the timer ran the backup at 03:00 on 31 December and the ping arrived. A run with a wrong password sent an alert to Telegram.
+- Task 3: the restore goes into a second database in the production Postgres, streamed from restic. `compare-db.sh` compares the row count and a checksum of every table.
+- Task 3 proof: the 03:00 snapshot was restored in 3 seconds, and all 10 tables matched, including three test users with Ukrainian names. This is the day's first "Done when" check.
+- Task 3: the runbook also covers damaged data and a lost server. Claude rehearsed the database steps of both on the laptop; they have not been tried on the server.

@@ -47,7 +47,7 @@ Maksym opens and merges the PRs. Never push to `main`, open a PR or merge one.
 | Jobs | Celery with Redis, Celery beat |
 | Database | PostgreSQL 17 |
 | Front end | React, TypeScript, Vite, TanStack Query, react-i18next, Mantine; typed API client generated from the OpenAPI schema with Hey API (`@hey-api/openapi-ts`, exact version pin; set up on Day 10); Vitest with Testing Library (set up on Day 11). Routing library: **TBD**, decide in the Day 11 plan |
-| Runtime | Docker Compose (`tsekh-prod`): nginx (image `tsekh-frontend`, with the built React app inside), api (Gunicorn), worker, scheduler, postgres, redis. certbot has the `tools` profile: it runs only on demand, and a systemd timer on the server starts the renewal. A backup container arrives on Day 5 |
+| Runtime | Docker Compose (`tsekh-prod`): nginx (image `tsekh-frontend`, with the built React app inside), api (Gunicorn), worker, scheduler, postgres, redis. certbot and backup (image `tsekh-backup`) have the `tools` profile: they run only on demand, and systemd timers on the server start the renewal and the 03:00 backup |
 | Server | Ubuntu 24.04 LTS on Hetzner CX23 (2 vCPU, 4 GB, 40 GB, Helsinki, server name `tsekh-prod`). Domain: `tsekh.app`. SSH listens on 22 and 2222 because home networks may block 22. |
 | Ops services | GitHub Actions, GHCR, Trivy, Let's Encrypt, restic to Cloudflare R2, Sentry, UptimeRobot, healthchecks.io, Telegram alerts |
 | Later | Storefront in Django templates with HTMX (v0.6). LLM calls through a thin `llm` module on the Anthropic API, no LangChain |
@@ -59,11 +59,11 @@ Version pins (Day 1, exact ranges live in `backend/pyproject.toml` and `frontend
 ```
 backend/     Django project; apps: accounts, audit, catalog, clients, warehouse, orders
 frontend/    Vite + React back office (Ukrainian strings in uk.json)
-deploy/      compose.prod.yaml, nginx/, server/ (server config), scripts/
+deploy/      compose.prod.yaml, nginx/, backup/ (backup image), server/ (server config), scripts/
 docs/        big-picture.md, v0.1-plan.md
 docs/days/   one plan per working day, with a task checklist
 docs/adr/    one short ADR per key decision (8 in v0.1)
-docs/runbook/  server setup, DNS, TLS, deploy and rollback; backup and restore (Day 5)
+docs/runbook/  server setup, DNS, TLS, deploy and rollback, backup and restore
 ```
 
 Paths inside `backend/` and `frontend/`:
@@ -118,8 +118,8 @@ Run everything from the repository root unless a row says otherwise. `make help`
 
 ## CI/CD
 
-- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (Day 10), Vitest (Day 11), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
-- Merge to `main`: `publish-images.yml` builds both images, scans them with Trivy (stops on criticals that have a fix) and pushes `tsekh-backend` and `tsekh-frontend` to GHCR, tagged with the full commit SHA. Its `deploy` job then copies `compose.prod.yaml`, `nginx/` and `deploy.sh` to `/opt/tsekh` and runs `deploy.sh <SHA>`: pull, check the Nginx config, migrate, start, poll `/readyz` for 60 s, check the four app services. If the start or the checks fail, the script starts the last good SHA again. If any job fails, `notify` sends a Telegram message. One deploy at a time.
+- Pull request: ruff, mypy, ESLint, `tsc`, pytest with Postgres, `makemigrations --check`, API client freshness check (Day 10), Vitest (Day 11), gitleaks, Docker build. Workflows: `pr-backend.yml`, `pr-frontend.yml`, `pr-docker.yml`, `pr-security.yml`; they run on every PR and on pushes to `main`. Status check names: `ruff`, `mypy`, `pytest`, `migrations`, `eslint`, `tsc`, `vite-build`, `docker-build (backend)`, `docker-build (frontend)`, `docker-build (backup)`, `gitleaks`. Third-party actions are pinned to a full commit SHA with the version in a comment.
+- Merge to `main`: `publish-images.yml` builds the three images, scans them with Trivy (stops on criticals that have a fix) and pushes `tsekh-backend`, `tsekh-frontend` and `tsekh-backup` to GHCR, tagged with the full commit SHA. Its `deploy` job then copies `compose.prod.yaml`, `nginx/` and `deploy.sh` to `/opt/tsekh` and runs `deploy.sh <SHA>`: pull, check the Nginx config, migrate, start, poll `/readyz` for 60 s, check the four app services. If the start or the checks fail, the script starts the last good SHA again. If any job fails, `notify` sends a Telegram message. One deploy at a time.
 - A rollback restores images only, not migrations, the Compose file or `nginx/`. Secrets are in two GitHub environments that accept only `main`: `production` (CI SSH key, pinned host key) and `alerts` (Telegram). Steps: [docs/runbook/deploy.md](docs/runbook/deploy.md).
 
 ## Before you finish a change
