@@ -13,6 +13,7 @@
   "dependencies": {
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
+    "@sentry/react": "^11.30.0",
     "@tanstack/react-query": "^5.108.9",
     "i18next": "^27.2.16",
     "react": "^19.3.1",

@@ -8,6 +8,8 @@ x-backend: &backend
     DJANGO_ALLOWED_HOSTS: office.tsekh.app
     DATABASE_URL: postgres://tsekh:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/tsekh
     CELERY_BROKER_URL: redis://redis:6379/0
+    SENTRY_DSN: ${SENTRY_DSN:-}
+    SENTRY_RELEASE: ${IMAGE_TAG:-}
   depends_on:
     postgres:
       condition: service_healthy

@@ -1,7 +1,10 @@
 """Production settings. Nginx in front terminates TLS and proxies to Gunicorn."""
 
+from config.sentry import init_sentry
+
 from .base import *  # noqa: F403
 from .base import MIDDLEWARE as BASE_MIDDLEWARE
+from .base import env
 
 DEBUG = False
 SESSION_COOKIE_SECURE = True
@@ -22,3 +25,8 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+
+init_sentry(
+    dsn=env.str("SENTRY_DSN", default=""),
+    release=env.str("SENTRY_RELEASE", default=""),
+)
