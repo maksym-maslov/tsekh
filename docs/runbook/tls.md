@@ -73,7 +73,7 @@ nano .env
 ```
 `umask 077` makes the file private. `set -C` refuses to overwrite an existing `.env`: a new password would not match an existing database. Hex values are safe inside `DATABASE_URL`.
 
-In `nano`, add the five backup variables from the password manager: `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `HEALTHCHECKS_URL`. Compose stops without them, even for other services. They are explained in [backup.md](backup.md#first-setup-of-the-storage).
+In `nano`, add the five backup variables from the password manager: `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `HEALTHCHECKS_URL`. Compose stops without them, even for other services. They are explained in [backup.md](backup.md#first-setup-of-the-storage). Also add `SENTRY_DSN`, the DSN of the Sentry project `tsekh-backend`. Without it everything works, but backend errors are not reported.
 
 Check:
 ```bash
@@ -81,7 +81,7 @@ ls -l .env
 grep -c '=.' .env
 docker compose -f compose.prod.yaml config -q && echo CONFIG_OK
 ```
-Expected: `-rw------- ... deploy deploy`, `8`, `CONFIG_OK`. Save the two new secrets in the password manager.
+Expected: `-rw------- ... deploy deploy`, `9`, `CONFIG_OK`. Save the two new secrets in the password manager.
 
 ## 4. Migrate and start
 
