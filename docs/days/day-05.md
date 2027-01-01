@@ -22,9 +22,9 @@ Each task is one branch and one PR, merged before the next starts.
 - [x] **4. UptimeRobot** · `day5/uptime` · Maksym
   Checks `/healthz` every 5 minutes. The PR holds the runbook notes.
   Done when: stopping `api` sends an email alert, and starting it sends a recovery.
-- [ ] **5. Sentry** · `day5/sentry` · Claude (Django and React), Maksym (DSNs, release build argument, Nginx CSP)
+- [x] **5. Sentry** · `day5/sentry` · Claude (Django and React), Maksym (DSNs, release build argument, Nginx CSP)
   Done when: a test error from each arrives in Sentry, tagged with the commit SHA.
-- [ ] **6. ADRs 1 to 4** · `day5/adrs` · Claude drafts, Maksym approves
+- [x] **6. ADRs 1 to 4** · `day5/adrs` · Claude drafts, Maksym approves
   Modular monolith, service layer, stock ledger, audit log. Also updates the status line in the v0.1 plan.
   Done when: four files are in `docs/adr/`, and both "Done when" checks for the day are recorded.
 
@@ -58,4 +58,6 @@ Each task is one branch and one PR, merged before the next starts.
 - Task 5: the backend release comes from `IMAGE_TAG` through Compose, so the image and the release cannot disagree. The React app gets its DSN (a repository variable, `VITE_SENTRY_DSN`) and the SHA as build arguments.
 - Task 5: a missing `SENTRY_DSN` does not stop a deploy, because the site works without Sentry. The browser may send errors only to our exact Sentry address (`connect-src`).
 - Task 5: the Sentry SDKs collect personal data by default, so it is switched off, and a test guards the backend. An error's own text is still sent. Source maps are not uploaded, so browser errors point at minified code.
-- Task 5 proof, on the laptop: a test error from Django and one from Firefox arrived in the real Sentry, each with an email. The check in production comes after the merge, so the task is ticked then.
+- Task 5 proof, on the laptop: a test error from Django and one from Firefox arrived in the real Sentry, each with an email.
+- Task 5 proof, in production: a test error from the backend and one from the browser both arrived with the SHA of the running release (`e387a1e`).
+- Day 5 is done: the restored data matched production (task 3), and stopping `api` sent an email alert (task 4). Nothing moved to another day.
