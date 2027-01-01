@@ -18,6 +18,8 @@ CMD ["pnpm", "dev"]
 # ---- build: static bundle; served by the Nginx image from day 3 ----
 FROM deps AS build
 COPY . .
+ARG VITE_SENTRY_DSN
+ARG VITE_SENTRY_RELEASE
 RUN pnpm build
 
 FROM nginx:1.30 AS prod

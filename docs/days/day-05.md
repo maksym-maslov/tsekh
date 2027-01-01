@@ -55,3 +55,7 @@ Each task is one branch and one PR, merged before the next starts.
 - Task 4: the UptimeRobot free plan has no Telegram, so downtime alerts go to email. The plan is changed to match. Backups and failed deploys still go to Telegram.
 - Task 4: the monitor checks the HTTP status of `/healthz`, so it alerts only when the site is really down. A dead Postgres or Redis goes unnoticed until the v0.2 monitoring.
 - Task 4 proof: with `api` stopped, `/healthz` answered 502 while the start page still answered 200. The "down" email came at 21:20 and the "up" email at 21:25. This is the day's second "Done when" check.
+- Task 5: the backend release comes from `IMAGE_TAG` through Compose, so the image and the release cannot disagree. The React app gets its DSN (a repository variable, `VITE_SENTRY_DSN`) and the SHA as build arguments.
+- Task 5: a missing `SENTRY_DSN` does not stop a deploy, because the site works without Sentry. The browser may send errors only to our exact Sentry address (`connect-src`).
+- Task 5: the Sentry SDKs collect personal data by default, so it is switched off, and a test guards the backend. An error's own text is still sent. Source maps are not uploaded, so browser errors point at minified code.
+- Task 5 proof, on the laptop: a test error from Django and one from Firefox arrived in the real Sentry, each with an email. The check in production comes after the merge, so the task is ticked then.
