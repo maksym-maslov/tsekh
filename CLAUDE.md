@@ -61,7 +61,7 @@ backend/     Django project; apps: accounts, audit, catalog, clients, warehouse,
 frontend/    Vite + React back office (Ukrainian strings in uk.json)
 deploy/      compose.prod.yaml, nginx/, backup/ (backup image), server/ (server config), scripts/
 docs/        big-picture.md, v0.1-plan.md
-docs/days/   one plan per working day, with a task checklist
+docs/days/   one plan per development day (a block of work, not a date), with a task checklist
 docs/adr/    one short ADR per key decision (8 in v0.1)
 docs/runbook/  server setup, DNS, TLS, deploy and rollback, backup and restore
 ```

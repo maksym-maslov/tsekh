@@ -14,7 +14,7 @@ The emphasis is **DevOps first**, then backend, then AI engineering. Infrastruct
 
 **What a reviewer should see**
 
-1. **A live system.** A public URL with a seeded demo company, a read-only demo login, and a 2-minute video. Always up.
+1. **A live system.** A public URL with a seeded demo company and a read-only demo login.
 2. **A real domain, modelled well.** Stock as a ledger, batches with traceability, an order lifecycle with rules. Not CRUD screens.
 3. **AI agents that are safe by design.** Agents propose, people approve, everything is logged and tested by evals. This is the headline feature.
 4. **Production-grade operations.** Hardened VPS, Docker, Nginx with TLS, CI/CD, backups with restore tests, monitoring and alerts.
@@ -68,7 +68,7 @@ These eight decisions are fixed from v0.1, because every later version depends o
 
 ## Roadmap
 
-Each version ships live on the VPS, with a tagged release, a changelog entry and a short demo clip. The next section explains why the scope is split this way.
+Each version ships live on the VPS, with a tagged release and a changelog entry. The next section explains why the scope is split this way.
 
 | Version | Scope | What it demonstrates | Demo moment |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Each version ships live on the VPS, with a tagged release, a changelog entry and
 | v0.4 Purchasing and staff | Suppliers, purchase orders, goods receiving that creates lots. **Purchaser agent** and **Checker agent.** Telegram bot: check-in, notifications, approve on mobile. Staff shifts and timesheets. **Timekeeper agent.** | Agents working in a chain and checking each other; a second user interface (Telegram). | The Planner’s shortage becomes a draft PO; the Checker flags an unusual price; the manager approves from Telegram. |
 | v0.5 Finance | Invoices, bank CSV import, payment matching, expenses, margin and debtor reports, accountant export. **Reconciler agent** (rules first, LLM for the leftovers). | Deterministic logic and AI combined sensibly; money handled carefully. | Upload a bank statement; most payments match by rules, the Reconciler proposes the rest, and one unclear payment goes to a person. |
 | v0.6 Storefront and Ops agent | Public shop for frozen meal kits on the same catalog and stock, sandbox payments, Nova Poshta test shipments, marketplace XML feed. **Ops agent** reading the v0.2 metrics and logs. | Public-facing web and integrations; AI applied to operations. | Buy a meal kit and watch the order land in the back office. Then break something; the Ops agent explains the cause in Telegram. |
-| v1.0 Polish | Server setup in Ansible, Playwright end-to-end tests, full eval suite, English translation, ADRs, runbook, disaster recovery drill with a measured recovery time, README, demo video. | Finished, documented, reproducible work. | Rebuild the whole system on a fresh VPS from the repo and the latest backup, timed. |
+| v1.0 Polish | Server setup in Ansible, Playwright end-to-end tests, full eval suite, English translation, ADRs, runbook, disaster recovery drill with a measured recovery time, README. | Finished, documented, reproducible work. | Rebuild the whole system on a fresh VPS from the repo and the latest backup, timed. |
 
 ## Scope and design choices
 
@@ -113,14 +113,14 @@ These choices keep the project finishable and convincing.
 | Public demo gets abused | Open sign-up or editable data invites spam. | Read-only demo role, nightly data reset, rate limits in Nginx. |
 | Domain errors | Wrong FEFO or stock maths undermines the whole project. | Property-based tests on the ledger; invariants checked in CI (stock never negative unless allowed). |
 | VPS is a single point of failure | It is the whole production. | Tested backups, a documented rebuild, and a DR drill with a measured recovery time in v1.0. |
-| Burnout on a long solo project | Portfolio projects die in the middle. | Short versions, each with a visible result and a demo clip you can share right away. |
+| Burnout on a long solo project | Portfolio projects die in the middle. | Short versions, each with a visible result you can share right away. |
 
 ## Decisions and constraints
 
 | Topic | Decision | Effect on the plan |
 |---|---|---|
 | Focus | DevOps first, then backend and AI engineering | Observability moves to v0.2, staging to v0.2, Ansible into v1.0. Operations get the deepest work. |
-| Time | 7 to 8 hours a day or more | Versions can be substantial. Each version is about 1 to 3 weeks of work at this pace. |
+| Time | 7 to 8 hours per [development day](days/README.md), not every calendar day | Versions can be substantial. Each version is about 5 to 20 development days. |
 | Language | Ukrainian first, English later | Django i18n and react-i18next from v0.1, Ukrainian as the default, every string translatable. Seed data in Ukrainian. English translation in v1.0. Code, README and ADRs in English, so international reviewers can read them. |
 | Budget | Small to medium | One VPS. A hard monthly LLM cap per agent and in total. A small, cheap model for most agents; a stronger one only where it earns it. Agents run on a schedule, never on visitor clicks. CI evals replay recorded LLM responses, so CI costs nothing; live evals run on demand. |
 
